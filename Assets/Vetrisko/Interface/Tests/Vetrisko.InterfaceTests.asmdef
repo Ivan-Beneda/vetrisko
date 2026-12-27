@@ -1,0 +1,9 @@
+{
+    "name": "Vetrisko.InterfaceTests",
+    "rootNamespace": "Vetrisko.Checks",
+    "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner", "Unity.UI.TestFramework.Runtime", "Vetrisko.Runtime", "Unity.InputSystem"],
+    "precompiledReferences": ["nunit.framework.dll"],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

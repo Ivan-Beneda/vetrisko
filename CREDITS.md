@@ -1,0 +1,31 @@
+# Vetrisko · Kam sa stratil vietor
+
+**Where the wind went** is a bilingual portfolio game for Ivan Beneda. The brief specified a mountain valley at sunset, moving mills, villagers and creatures, an inventory, quests, a story, Windows and web releases, and a UI Toolkit interface.
+
+## Production
+
+OpenAI Codex assisted extensively with the design, writing in both languages, code, tests, original scripted 3D and 2D assets, animation, lighting, builds and gameplay capture. This repository documents the resulting work and makes no claim of unassisted authorship.
+
+- The Blender generators in `Art/` construct the meshes and rigs used by the game. The painted portraits are separate renders from these rigs. The landscape, vegetation placement, character motion and combat effects also use runtime code.
+- The drawn glyphs, map and mill insignia live under `Assets/Vetrisko/Interface`. The printmaking script in `Art/imprint.cjs` uses Node.js and [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas) at authoring time. No external icon pack is required to play.
+- The four original instrumental cues `the-grove`, `the-ridge`, `the-stag` and `free-wind` were generated for the game with OpenAI Sound. The processed Ogg files are included. The original generation sessions, service identifiers and raw takes are not required. `Art/loops.py` documents the processing. Short effects and the puzzle bells are synthesised in `Play/Foley.cs`.
+- The screenshots and video come from the game. For reproducible camera runs, `Play/Rehearsal.cs` uses scripted inputs and menu actions in the Windows player. The edit selects passages of that run and its captured stereo audio. Screenshots, compression and cuts are disclosed separately from interactive gameplay.
+
+## Fonts
+
+Both families are used under the SIL Open Font License 1.1. The repository and Windows ZIP include both copyright notices and the complete licence texts.
+
+| File | Authors and source | Notice |
+| --- | --- | --- |
+| AlegreyaSC-Bold.ttf | [The Alegreya Project Authors, 2011](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/alegreyasc) | [alegreyasc-OFL.txt](Assets/Vetrisko/Interface/Fonts/alegreyasc-OFL.txt) |
+| AlegreyaSans-Medium.ttf | [The Alegreya Sans Project Authors, 2013](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/alegreyasans) | [alegreyasans-OFL.txt](Assets/Vetrisko/Interface/Fonts/alegreyasans-OFL.txt) |
+
+In the Windows archive these two text files are next to this file.
+
+## Toolchain
+
+Unity 6000.7.1f1 provides the runtime, the Universal Render Pipeline, UI Toolkit, Input System and test environment. The packages and resolved versions are listed in `Packages/`. Unity runtime and redistributables retain their respective licences. Blender is used to export meshes. FFmpeg is an external tool for encoding the showcase. Neither authoring program is bundled with the player.
+
+## Slovenčina
+
+Hra vznikla pre portfólio Ivana Benedu s výraznou pomocou OpenAI Codex pri návrhu, písaní scenára, programovaní, výrobe grafiky, testovaní a zázname hry. Hudbu vytvoril OpenAI Sound. Snímky aj zostrih pochádzajú zo spustenej hry so skriptovaným ovládaním. Zdrojové súbory modelov, pravidlá hry, rozhranie a testy sú v repozitári.

@@ -1,0 +1,484 @@
+.passport {
+    --ink: #172f34;
+    --deep: #102328;
+    --paper: #ffefd5;
+    --metal: #f2c07b;
+    --glint: #ffe198;
+    --quiet: #e3dbc7;
+    --faint: #adaeac;
+    --tile: #214241;
+    --lit: #346054;
+    --edge: #8d7449;
+    --veil: rgba(12, 30, 35, .94);
+    --wash: rgba(10, 26, 29, .61);
+    --life: #ef7461;
+    --breath: #83d8c0;
+    --tiny: 16px;
+    --body: 20px;
+    --medium: 24px;
+    --big: 34px;
+    --title: 87px;
+    --gap: 8px;
+    --side: 16px;
+    --inset: 24px;
+    --tap: 44px;
+    --face: url("project://database/Assets/Vetrisko/Interface/Fonts/AlegreyaSans-Medium.ttf");
+    --book: url("project://database/Assets/Vetrisko/Interface/Fonts/AlegreyaSC-Bold.ttf");
+    flex-grow: 1;
+    font-size: var(--body);
+    color: var(--paper);
+    -unity-font-definition: var(--face);
+}
+.passport.big {
+    --tiny: 19px;
+    --body: 23px;
+    --medium: 27px;
+    --big: 37px;
+}
+.passport.short {
+    --inset: 16px;
+    --side: 10px;
+}
+.passport.tall {
+    --inset: 16px;
+    --side: 12px;
+}
+.passport .unity-label {
+    color: var(--paper);
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--face);
+    -unity-text-align: middle-left;
+}
+.passport .unity-button {
+    margin: 3px;
+    min-height: var(--tap);
+    min-width: var(--tap);
+    padding: 6px 12px;
+    background-image: none;
+    background-color: var(--tile);
+    border-radius: 0;
+    border-width: 1px;
+    border-color: var(--edge);
+    color: var(--paper);
+    -unity-font-definition: var(--face);
+    -unity-font-style: normal;
+    font-size: var(--body);
+    -unity-text-align: middle-center;
+    flex-shrink: 0;
+    white-space: normal;
+}
+.passport .unity-button:hover,
+.passport .unity-button:focus {
+    border-color: var(--glint);
+    background-color: var(--lit);
+}
+.passport .unity-button.selected,
+.passport .unity-button.main {
+    background-color: var(--metal);
+    color: var(--deep);
+    border-color: var(--metal);
+}
+.passport .unity-button.selected:hover,
+.passport .unity-button.main:hover,
+.passport .unity-button.selected:focus,
+.passport .unity-button.main:focus {
+    background-color: var(--glint);
+    border-color: var(--paper);
+}
+.passport .unity-button:active {
+    background-color: var(--paper);
+    color: var(--deep);
+}
+.passport .unity-button:disabled {
+    color: var(--faint);
+    background-color: var(--deep);
+    border-color: var(--edge);
+    opacity: 1;
+}
+.passport .small { font-size: var(--tiny); }
+.passport .eyebrow {
+    letter-spacing: 1px;
+    font-size: var(--tiny);
+    color: var(--metal);
+}
+.passport .heading {
+    -unity-font-definition: var(--book);
+    font-size: var(--big);
+    white-space: normal;
+    flex-shrink: 0;
+}
+.passport .wordmark {
+    -unity-font-definition: var(--book);
+    font-size: var(--title);
+    color: var(--paper);
+    -unity-text-align: middle-center;
+}
+.passport .number {
+    -unity-font-definition: var(--book);
+    font-size: var(--medium);
+    -unity-text-align: middle-center;
+    color: var(--glint);
+}
+.passport .sub { font-size: var(--medium); white-space: normal; }
+.passport .dim { color: var(--quiet); }
+.passport .coin { color: var(--metal); }
+.passport .mint { color: var(--breath); }
+.passport .rust { color: var(--life); }
+.passport .prose { white-space: normal; flex-shrink: 0; }
+.passport .padded { padding: var(--gap) 0; }
+.passport .top { margin-top: var(--side); }
+.passport .headroom { margin-top: var(--gap); }
+.passport .apart { justify-content: space-between; }
+.passport .expand { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.passport .grow { flex-grow: 1; }
+.passport .keep { flex-shrink: 0; }
+.passport .center { -unity-text-align: middle-center; }
+.passport .left { -unity-text-align: middle-left; }
+.passport .line { flex-direction: row; align-items: center; flex-shrink: 0; }
+.passport .wrap { flex-wrap: wrap; }
+.passport .break { height: 1px; margin: 12px 0; background-color: var(--edge); flex-shrink: 0; }
+.passport .layer { position: absolute; top: 0; bottom: 0; left: 0; right: 0; }
+.passport .off { display: none; }
+.passport .veil { background-color: var(--wash); align-items: center; justify-content: center; }
+.passport .sheet {
+    background-color: var(--ink);
+    background-image: url("project://database/Assets/Vetrisko/Interface/Press/Folio.png");
+    -unity-slice-bottom: 50;
+    -unity-slice-top: 50;
+    -unity-slice-right: 50;
+    -unity-slice-left: 50;
+    width: 86%;
+    max-width: 1010px;
+    height: 89%;
+    max-height: 810px;
+    padding: var(--inset);
+    border-width: 1px;
+    border-color: var(--edge);
+}
+.passport .sheet.slim { max-width: 592px; }
+.passport .sheet.select { max-width: 780px; }
+.passport.short .sheet, .passport.tall .sheet { width: 97%; height: 97%; }
+.passport .lead { align-items: center; flex-direction: row; flex-shrink: 0; margin-bottom: var(--gap); }
+.passport .foot { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; margin-top: var(--gap); }
+.passport .scroll { flex-grow: 1; flex-shrink: 1; }
+.passport .unity-scroll-view__content-container { padding: 1px 5px 5px 1px; }
+.passport .columns { flex-direction: row; flex-grow: 1; }
+.passport .index { width: 42%; padding-right: var(--side); }
+.passport .detail {
+    flex-grow: 1;
+    flex-basis: 0;
+    padding: var(--side);
+    background-color: #e8c996;
+    background-image: url("project://database/Assets/Vetrisko/Interface/Press/Paper.png");
+    -unity-slice-bottom: 12;
+    -unity-slice-top: 12;
+    -unity-slice-right: 12;
+    -unity-slice-left: 12;
+}
+.passport.tall .columns { flex-direction: column; }
+.passport.tall .index { width: 100%; max-height: 42%; padding-right: 0; margin-bottom: 8px; }
+.passport .ribbon { padding: var(--gap); margin: 2px; background-color: var(--tile); }
+
+/* Covers and chapter openers */
+.passport .chapter { margin: 0 12px 0 6px; }
+.passport .sheet .lead { padding-bottom: 6px; border-bottom-width: 1px; border-bottom-color: var(--edge); }
+.passport .sheet .lead .unity-button { min-width: 76px; }
+.passport .detail .unity-label { color: #242a29; }
+.passport .detail .dim { color: #494235; }
+.passport .detail .mint { color: #104c39; }
+.passport .detail .coin, .passport .detail .rust { color: #832d15; }
+.passport .detail .ribbon { background-color: rgba(100, 54, 25, .088); }
+.passport .detail .unity-button .unity-label { color: var(--paper); }
+.passport .detail .unity-button.selected .unity-label { color: var(--deep); }
+.passport .detail .unity-button.main { background-color: #872e1c; color: var(--paper); border-color: #672510; }
+.passport .detail .unity-button.main:hover, .passport .detail .unity-button.main:focus {
+    background-color: #5d1f15; border-color: var(--glint);
+}
+.passport .detail .unity-button:disabled { background-color: rgba(60, 41, 28, .10); color: #54452f; }
+.passport .frontispiece {
+    background-image: url("project://database/Assets/Vetrisko/Interface/Press/Frost.png");
+    align-items: center;
+    justify-content: center;
+}
+.passport .title-side { width: 100%; max-width: 890px; height: 100%; }
+.passport .title-window { width: 100%; }
+.passport .title-window .unity-scroll-view__content-container {
+    flex-grow: 1;
+    align-items: center;
+    padding: 14px 0;
+}
+.passport .colophon { align-items: center; margin-bottom: auto; margin-top: 2%; }
+.passport .brand {
+    width: 316px; height: 144px;
+    background-image: url("project://database/Assets/Vetrisko/Interface/Press/Seal.png");
+    flex-shrink: 0;
+}
+.passport .blades {
+    position: absolute;
+    top: 13.3%;
+    left: 36.57%;
+    width: 26.875%;
+    height: 58.90%;
+    background-image: url("project://database/Assets/Vetrisko/Interface/Press/Sails.png");
+}
+.passport .colophon .wordmark {
+    -unity-text-outline-color: #19262e; -unity-text-outline-width: 1px;
+    letter-spacing: 7px; color: #fff1cd;
+    margin-top: -22px;
+    text-shadow: 1px 3px 4px rgba(13, 30, 35, .78);
+}
+.passport .colophon .eyebrow {
+    color: #ffde97; margin-top: -13px; letter-spacing: 4px;
+    text-shadow: 1px 1px 2px #14212a; -unity-text-outline-color: #14212a; -unity-text-outline-width: 0.44px;
+}
+.passport .titlemenu { align-items: center; margin-top: 20px; margin-bottom: 4px; width: 100%; }
+.passport .titlemenu .unity-button, .passport .footer-menu .unity-button {
+    background-color: transparent; border-width: 0; border-bottom-width: 1px;
+    border-bottom-color: transparent;
+    -unity-text-outline-color: #15252a; -unity-text-outline-width: 0.46px;
+    text-shadow: 1px 1px 3px #12262a;
+}
+.passport .inner-menu .unity-button { font-size: var(--medium); -unity-font-definition: var(--book); padding: 5px 16px; }
+.passport .titlemenu .unity-button:hover, .passport .titlemenu .unity-button:focus,
+.passport .footer-menu .unity-button:hover, .passport .footer-menu .unity-button:focus {
+    color: var(--glint); border-bottom-color: var(--glint);
+}
+.passport .titlemenu .unity-button.main {
+    background-image: url("project://database/Assets/Vetrisko/Interface/Press/Rag.png");
+    -unity-font-definition: var(--book); -unity-text-outline-color: #5e1a0e;
+    text-shadow: 0 1px 1px #681708;
+    color: var(--paper); font-size: 30px;
+    width: 395px; max-width: 97%; height: 64px; padding: 0 38px; border-width: 0;
+}
+.passport .titlemenu .unity-button.main:hover, .passport .titlemenu .unity-button.main:focus {
+    background-color: transparent; color: #fff4d3; scale: 1.06 1.06;
+}
+.passport.calm .titlemenu .unity-button.main:focus, .passport.calm .titlemenu .unity-button.main:hover { scale: 1 1; }
+.passport .inner-menu { justify-content: center; padding-top: 12px; }
+.passport .footer-menu { align-self: center; justify-content: center; border-top-width: 1px; border-top-color: var(--edge); }
+.passport .footer-menu .unity-button { color: var(--quiet); margin: 0 12px; }
+.passport.short .colophon { margin-top: 0; }
+.passport.short .brand { width: 180px; height: 82px; }
+.passport.short .colophon .wordmark { font-size: 60px; margin-top: -14px; }
+.passport.short .colophon .eyebrow { margin-top: -9px; }
+.passport.short .title-window .unity-scroll-view__content-container { padding: 4px 0; }
+.passport.short .titlemenu { margin-top: 5px; }
+.passport.short .inner-menu { padding-top: 0; }
+.passport.tall .brand { width: 246px; height: 112px; }
+.passport.tall .colophon .wordmark { font-size: 59px; margin-top: -12px; letter-spacing: 4px; }
+.passport.tall .colophon .eyebrow { margin-top: -6px; letter-spacing: 2px; }
+.passport.tall .inner-menu { flex-direction: column; flex-wrap: nowrap; align-items: center; }
+.passport.tall .inner-menu .unity-button { margin: 1px; }
+.passport.tall .titlemenu .unity-button.main { width: 334px; height: 56px; font-size: 26px; }
+.passport.tall .footer-menu .unity-button { margin: 0 5px; }
+
+/* People sit beside their dialogue instead of floating above the action. */
+.passport .speaker { justify-content: flex-end; align-items: center; }
+.passport .talkbox {
+    padding: 0 var(--inset);
+    margin-bottom: var(--inset);
+    max-height: 78%; max-width: 960px; width: 89%;
+    background-color: var(--veil);
+    border-top-width: 1px; border-top-color: var(--metal);
+    border-bottom-width: 1px; border-bottom-color: var(--edge);
+}
+.passport .table-read { flex-direction: row; align-items: flex-end; }
+.passport .lines { padding-top: var(--side); padding-bottom: var(--side); align-self: stretch; flex-basis: 0; }
+.passport .cameo { background-size: contain; background-position: center bottom; flex-shrink: 0; }
+.passport .speaker-portrait { width: 215px; height: 277px; margin-top: -42px; margin-right: 26px; }
+.passport .cameo-small { width: 70px; height: 72px; margin-right: 12px; }
+.passport .wearer { margin-bottom: var(--gap); border-bottom-color: var(--edge); border-bottom-width: 1px; }
+.passport .table-read .sub { -unity-font-definition: var(--book); }
+.passport .table-read .unity-button {
+    border-width: 0; border-left-width: 3px; border-left-color: var(--edge);
+    background-color: rgba(88, 125, 102, .16); -unity-text-align: middle-left;
+}
+.passport .table-read .unity-button.farewell { color: var(--quiet); }
+.passport .table-read .unity-button:hover, .passport .table-read .unity-button:focus {
+    background-color: var(--lit); border-left-color: var(--glint); color: var(--glint);
+}
+.passport.tall .talkbox, .passport.short .talkbox { width: 96%; max-height: 82%; }
+.passport.short .speaker-portrait { width: 148px; height: 196px; margin-right: 14px; }
+.passport .seal { width: 62px; height: 62px; border-radius: 32px; border-width: 1px; border-color: var(--metal); }
+.passport .chart { flex-grow: 1; min-height: 194px; overflow: hidden; background-color: #527c76; border-width: 1px; border-color: var(--metal); }
+.passport .world-map {
+    width: 100%; height: 100%; position: absolute;
+    background-image: url("project://database/Assets/Vetrisko/Interface/Press/Cartograph.png");
+    background-size: contain; background-position: center center;
+}
+.passport .legend { width: 35%; padding-left: 16px; }
+.passport.tall .legend { width: 100%; padding: 6px 0; max-height: 48%; }
+.passport .hand { position: absolute; width: 60px; height: 60px; background-color: var(--tile); border-width: 2px; border-color: var(--glint); }
+.passport .item { width: 78px; height: 80px; padding: 3px; align-items: center; justify-content: center; }
+.passport .item .glyph { width: 44px; height: 44px; }
+.passport .item .caption { font-size: var(--tiny); -unity-text-align: middle-center; }
+.passport .selected .caption { color: var(--deep); }
+.passport .socket { flex-grow: 1; width: 28%; min-height: 62px; justify-content: center; align-items: center; padding: 4px; }
+.passport .glyph { width: 36px; height: 36px; }
+.passport .mini { width: 26px; height: 26px; }
+.passport .knob { justify-content: center; width: 145px; }
+.passport .knob .unity-label { min-width: 56px; -unity-text-align: middle-center; }
+.passport .setting { margin: 3px 0; justify-content: space-between; }
+.passport .setting .unity-button { padding: 4px 8px; }
+.passport .stick { position: absolute; bottom: 17px; left: 19px; width: 124px; height: 124px; border-width: 2px; border-color: var(--quiet); border-radius: 62px; background-color: var(--wash); }
+.passport .cap { width: 54px; height: 54px; border-radius: 27px; background-color: var(--metal); position: absolute; left: 33px; top: 33px; }
+.passport .touchkey { position: absolute; width: 58px; min-height: 58px; margin: 0; padding: 2px; border-radius: 29px; font-size: var(--tiny); background-color: var(--veil); }
+.passport .scratch { position: absolute; -unity-font-style: bold; -unity-text-outline-width: 2px; -unity-text-outline-color: var(--deep); -unity-text-align: middle-center; }
+.passport .touchkey { background-color: var(--veil); align-items: center; justify-content: center; border-width: 1px; border-color: var(--metal); }
+.passport .touchkey.pressed { border-width: 3px; background-color: var(--lit); }
+.passport .touchkey.waiting { border-color: var(--faint); }
+.passport .aimed { border-width: 2px; border-color: var(--breath); }
+
+/* On the road. A compass and a sash without permanent utility panels. */
+.passport #hud { background-image: url("project://database/Assets/Vetrisko/Interface/Press/Veil.png"); }
+.passport #hud .unity-label,
+.passport .message, .passport .ink, .passport .dock .unity-button {
+    text-shadow: 1px 1px 2px #0b141a;
+    -unity-text-outline-width: 0.49px; -unity-text-outline-color: #132328;
+}
+.passport .instruments {
+    position: absolute;
+    bottom: 11px; left: 50%; width: 410px; height: 62px; margin-left: -205px;
+    flex-direction: row; align-items: center; justify-content: center;
+}
+.passport .instruments .number { width: 54px; margin-top: -1px; }
+.passport .stat { font-size: var(--tiny); -unity-text-align: middle-center; }
+.passport .instruments .stat { width: 150px; margin-top: -18px; }
+.passport .instruments #health { padding-left: 10px; }
+.passport .instruments #stamina { padding-right: 10px; }
+.passport .wounded #health { color: #ff9a76; }
+.passport .mission {
+    position: absolute; top: var(--side); left: 0; width: 349px;
+    padding: 14px 54px 15px 25px;
+    background-image: url("project://database/Assets/Vetrisko/Interface/Press/Pigment.png");
+}
+.passport .mission #task { -unity-font-definition: var(--book); font-size: var(--body); white-space: normal; color: var(--glint); }
+.passport .mission #objective { color: var(--paper); }
+.passport .mission:hover #task { color: var(--paper); }
+.passport .bearing {
+    position: absolute;
+    top: 10px; left: 50%; width: 148px;
+    margin-left: -74px; justify-content: center; padding: 5px;
+}
+.passport .needle {
+    width: 36px; height: 36px; margin-right: 5px;
+    background-color: var(--wash); border-color: var(--metal); border-radius: 20px; border-width: 1px;
+}
+.passport .bearing .stat { font-size: var(--body); padding-right: 8px; }
+.passport .opponent {
+    position: absolute; top: 0; left: 0; width: 232px;
+    align-items: center; justify-content: center;
+}
+.passport .opponent .unity-label { -unity-text-align: middle-center; white-space: normal; }
+.passport .opponent #warning { color: #ffe198; font-size: var(--body); -unity-font-definition: var(--book); }
+.passport .bar { width: 138px; height: 7px; background-color: var(--deep); border-color: var(--deep); border-width: 1px; }
+.passport .bar .fill { height: 100%; background-color: #ff7051; }
+.passport .dock { position: absolute; right: var(--side); top: 8px; flex-direction: row; }
+.passport .dock .unity-button {
+    min-height: 53px; background-color: var(--wash); font-size: var(--tiny);
+    align-items: center; padding: 4px 8px; border-width: 0;
+    border-top-width: 1px; border-top-color: var(--glint); flex-direction: column;
+}
+.passport .dock .unity-button:hover, .passport .dock .unity-button:focus { color: var(--glint); background-color: var(--veil); }
+.passport .hotkeys, .passport .statusline {
+    position: absolute; bottom: 16px; padding: 3px 4px;
+}
+.passport .statusline { left: var(--side); max-width: 28%; }
+.passport .statusline .eyebrow { font-size: var(--body); -unity-font-definition: var(--book); color: var(--glint); }
+.passport .statusline .unity-label { white-space: normal; }
+.passport .hotkeys { right: var(--side); }
+.passport .hotkeys .mini { margin-right: 7px; }
+.passport .hint {
+    position: absolute; bottom: 88px; left: 20%; width: 60%;
+    white-space: normal; -unity-text-align: middle-center;
+}
+.passport .reach { position: absolute; left: 20%; width: 60%; bottom: 15%; align-items: center; }
+.passport .unity-button.act {
+    min-width: 165px; padding: 8px 18px; margin: 0;
+    background-color: var(--veil); color: var(--glint); border-color: var(--metal);
+    border-right-width: 0; border-left-width: 0;
+}
+.passport .unity-button.act:hover { background-color: var(--glint); color: var(--deep); }
+.passport .news { position: absolute; top: 29%; right: var(--side); max-width: 32%; align-items: flex-end; }
+.passport .message {
+    position: relative; margin-bottom: 5px; white-space: normal;
+    -unity-text-align: middle-right; color: var(--glint); font-size: var(--body);
+}
+.passport .message.mint { color: #abfbd1; }
+.passport .ink { position: absolute; top: 91px; right: var(--side); color: var(--paper); }
+.passport .hand { top: 0; left: 0; justify-content: center; align-items: center; }
+.passport.touch .reach, .passport.touch .hint { bottom: 34%; left: 21%; width: 58%; }
+.passport.touch .instruments { bottom: 3px; }
+.passport.touch .news { top: 23%; max-width: 42%; }
+.passport.touch .ink { top: 62px; }
+.passport.tall .instruments { bottom: auto; top: 0; width: 336px; margin-left: -168px; left: 50%; }
+.passport.tall .mission { left: 0; top: 132px; width: 300px; padding-left: 16px; }
+.passport.tall .dock { top: 63px; right: 7px; }
+.passport.tall .dock .unity-button { padding: 1px 4px; min-width: 44px; }
+.passport.tall .bearing { left: 6px; top: 62px; margin-left: 0; }
+.passport.tall .reach { bottom: 20%; left: 14%; width: 72%; }
+.passport.tall.touch .reach { bottom: 41%; left: 16%; width: 68%; }
+.passport.tall .hint {
+    bottom: auto; top: 222px; left: 10px; width: 72%;
+    -unity-text-align: upper-left; padding: 6px 8px;
+}
+.passport.tall .news { top: 29%; max-width: 82%; }
+.passport.tall .ink { top: 126px; }
+.passport .glyph { -unity-background-image-tint-color: var(--metal); background-size: contain; background-position: center center; }
+.passport .detail .glyph, .passport .selected .glyph { -unity-background-image-tint-color: #673919; }
+.passport .detail .socket .glyph { -unity-background-image-tint-color: var(--metal); }
+.passport .touchkey .mini { width: 22px; height: 22px; }
+.passport .touchkey .small { font-size: 15px; }
+.passport .hotkeys .mini, .passport .dock .mini { -unity-background-image-tint-color: #ffe7b5; }
+.passport .dock .mini { align-self: center; margin-bottom: 4px; }
+.passport .item { border-top-left-radius: 10px; border-bottom-right-radius: 10px; }
+.passport .item .caption { font-size: 15px; }
+.passport .item .glyph { margin-bottom: 3px; }
+.passport .unity-button { transition-property: background-color, border-color, color, scale; transition-duration: 125ms; }
+.passport.calm .unity-button { transition-duration: 0s; }
+.passport .off { display: none; }
+.passport .stamp-Knife { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphKnife.png"); }
+.passport .stamp-Pike { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphPike.png"); }
+.passport .stamp-Bow { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphBow.png"); }
+.passport .stamp-Foil { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphFoil.png"); }
+.passport .stamp-StormBow { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphStormBow.png"); }
+.passport .stamp-Coat { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphCoat.png"); }
+.passport .stamp-Mail { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphMail.png"); }
+.passport .stamp-Cloak { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphCloak.png"); }
+.passport .stamp-Amber { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphAmber.png"); }
+.passport .stamp-Feather { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphFeather.png"); }
+.passport .stamp-Compass { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphCompass.png"); }
+.passport .stamp-Tonic { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphTonic.png"); }
+.passport .stamp-Soup { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphSoup.png"); }
+.passport .stamp-Salt { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphSalt.png"); }
+.passport .stamp-Plant { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphPlant.png"); }
+.passport .stamp-Rock { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphRock.png"); }
+.passport .stamp-Plume { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphPlume.png"); }
+.passport .stamp-Cog { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphCog.png"); }
+.passport .stamp-Shaft { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphShaft.png"); }
+.passport .stamp-Key { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphKey.png"); }
+.passport .stamp-Journal { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphJournal.png"); }
+.passport .stamp-Map { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphMap.png"); }
+.passport .stamp-Pack { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphPack.png"); }
+.passport .stamp-Rest { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphRest.png"); }
+.passport .stamp-Strike { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphStrike.png"); }
+.passport .stamp-Guard { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphGuard.png"); }
+.passport .stamp-Evade { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphEvade.png"); }
+.passport .stamp-Wind { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphWind.png"); }
+.passport .stamp-Camp { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphCamp.png"); }
+.passport .stamp-Focus { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphFocus.png"); }
+.passport .stamp-Save { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphSave.png"); }
+.passport .stamp-Plus { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphPlus.png"); }
+.passport .person-Ada { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Ada.png"); }
+.passport .person-Mila { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Mila.png"); }
+.passport .person-Juro { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Juro.png"); }
+.passport .person-Tea { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Tea.png"); }
+.passport .person-Vilo { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Vilo.png"); }
+.passport .person-Bela { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Bela.png"); }
+.passport .person-Tono { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Tono.png"); }
+.passport .person-Iva { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Iva.png"); }
+.passport .person-Lea { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Lea.png"); }
+.passport .person-Niko { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Niko.png"); }
+.passport .person-Tana { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Tana.png"); }
+.passport .person-Oto { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Oto.png"); }

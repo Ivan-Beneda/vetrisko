@@ -1,0 +1,40 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <ui:Style src="Journey.uss" />
+  <ui:VisualElement name="passport" class="passport" picking-mode="Ignore">
+    <ui:VisualElement name="hud" class="layer" picking-mode="Ignore">
+      <ui:VisualElement name="instruments" class="instruments" picking-mode="Ignore">
+        <ui:Label name="health" class="stat" picking-mode="Ignore" />
+        <ui:Label name="level" class="number" picking-mode="Ignore"/>
+        <ui:Label name="stamina" class="stat" picking-mode="Ignore"/>
+      </ui:VisualElement>
+      <ui:VisualElement name="mission" class="mission">
+        <ui:Label name="task" class="eyebrow" picking-mode="Ignore"/>
+        <ui:Label name="objective" class="small prose" picking-mode="Ignore"/>
+      </ui:VisualElement>
+      <ui:VisualElement class="bearing line" name="bearing" picking-mode="Ignore">
+        <ui:VisualElement name="needle" class="needle" picking-mode="Ignore"/>
+        <ui:Label name="distance" class="stat" picking-mode="Ignore" />
+      </ui:VisualElement>
+      <ui:VisualElement name="quarry" class="opponent" picking-mode="Ignore">
+        <ui:Label name="target" class="small" picking-mode="Ignore"/>
+        <ui:VisualElement class="bar" picking-mode="Ignore">
+          <ui:VisualElement name="remaining" class="fill" picking-mode="Ignore"/>
+        </ui:VisualElement>
+        <ui:Label name="warning" class="small" picking-mode="Ignore"/>
+      </ui:VisualElement>
+      <ui:VisualElement class="hotkeys line" name="hotkeys" picking-mode="Ignore"/>
+      <ui:VisualElement class="statusline" name="statusline" picking-mode="Ignore"/>
+      <ui:VisualElement class="dock" name="actions" picking-mode="Ignore"/>
+      <ui:Label name="tip" class="hint small" picking-mode="Ignore"/>
+      <ui:VisualElement name="reach" class="reach" picking-mode="Ignore">
+        <ui:Button name="talk" class="main act" />
+      </ui:VisualElement>
+      <ui:VisualElement class="layer" name="touch" picking-mode="Ignore"/>
+      <ui:VisualElement class="layer" name="sparks" picking-mode="Ignore"/>
+    </ui:VisualElement>
+    <ui:VisualElement name="desk" class="layer"/>
+    <ui:VisualElement name="news" class="news" picking-mode="Ignore"/>
+    <ui:Label name="ink" class="ink small" picking-mode="Ignore"/>
+    <ui:VisualElement name="hand" class="hand" picking-mode="Ignore"/>
+  </ui:VisualElement>
+</ui:UXML>

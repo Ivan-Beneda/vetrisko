@@ -1,0 +1,67 @@
+using System;
+using Vetrisko;
+
+// Independent campaign walk. Uses only public input, proximity checks and choices, with no state injection.
+internal sealed class Footpath
+{
+    readonly Adventure play;
+    readonly float step;
+    int actions;
+    float travelled;
+    int counters;
+    Footpath(bool en,bool story,int hz)
+    {
+        play=new Adventure(en,story);
+        step=1f/hz;
+        play.Feedback+=s=>{ if(s.Sound==Cue.Parry)counters++; };
+    }
+
+    public static void Check()
+    {
+        foreach(int hz in new[]{15,30,60})
+        foreach(bool quick in new[]{true,false})
+        {
+            var walk=new Footpath(hz==30,!quick,hz);
+            walk.Finish(quick);
+            Console.WriteLine($"Walk {hz}Hz {walk.play.Ending}, {walk.actions} actions, {walk.travelled:0} m, "+
+                $"{walk.play.Time:0.0}s active, {walk.play.Kills} foes, {walk.counters} parries, {walk.play.Deaths} falls");
+        }
+    }
+
+    void Require(bool condition,string context)
+    {
+        if(!condition) throw new InvalidOperationException(
+            $"{context} at {play.Pos}, {play.Time:0.0}s. HP {play.Hp}, enemies {play.Kills}, falls {play.Deaths}, guide {play.Guide(Job.Valley)}");
+    }
+
+    void Tick(Intent command)
+    {
+        V old=play.Pos;
+        play.Tick(step,command);actions++;
+        if(actions%11==0 && play.SafeToRecord) Recovery.RoundTrip(play);
+        travelled+=V.Dist(old,play.Pos);
+        Require(play.Deaths==0 && play.Time<1300 && actions<110000,"walk budget");
+    }
+
+    void Finish(bool quick)
+    {
+        var route=new Trip(play);
+        foreach(var request in route.Walk(quick))
+        {
+            switch(request.Kind)
+            {
+                case ActionKind.Step: Tick(request.Input);continue;
+                case ActionKind.Camp:Require(play.Light(request.Site),"waystone "+request.Site);break;
+                case ActionKind.Learn:Require(play.Learn((Talent)request.Value),"learn");break;
+                case ActionKind.Wear:Require(play.Equip((Item)request.Value),"gear");break;
+                case ActionKind.Harvest:Require(play.Harvest(),"collect");break;
+                case ActionKind.Cache:Require(play.OpenCache(request.Site),"cache");break;
+                case ActionKind.Meet:Require(play.Choose(request.Site,(Choice)request.Value),"choice "+request.Site);break;
+                case ActionKind.Ferry:Require(play.Travel(request.Site),"travel");break;
+                case ActionKind.Symbol:Require(play.InputSymbol(request.Value),"input");break;
+                default:throw new InvalidOperationException("request");
+            }
+        }
+        Require(play.Ending==(quick?Route.March:Route.Free),"epilogue");
+    }
+}

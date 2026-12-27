@@ -1,0 +1,19 @@
+* text=auto
+*.cs text eol=lf
+*.ps1 text eol=lf
+*.py text eol=lf
+*.unity -text
+*.meta -text
+*.asset -text
+*.mat -text
+*.fbx binary
+*.png binary
+*.ogg binary
+*.ttf binary
+*.jpg binary
+*.webp binary
+*.unityweb binary
+*.svg text eol=lf
+*.jslib text eol=lf
+/Assets/Vetrisko/Interface/Fonts/*-OFL.txt -text
+/dist/Browser.loader.js -text

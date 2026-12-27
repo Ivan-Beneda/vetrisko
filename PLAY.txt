@@ -1,0 +1,45 @@
+VETRISKO   /   KAM SA STRATIL VIETOR
+Windows x64   ·   Slovenčina a angličtina   ·   1.0.0
+
+Rozbaľ celý archív a otvor Vetrisko.exe. Vytvor si cestu na jednej z troch strán.
+Zájdi s Adou za mlynárkou Milou do Hája. Zastavil sa mlyn a otec sa nevrátil.
+Po prvej úlohe si môžeš zvoliť poradie ďalších ciest.
+
+WASD    chôdza             Shift   beh               F     rozhovor a činnosť
+Šípky   kamera             G       pohľad zozadu     Tab   výmena zbrane
+Z       úder alebo výstrel C       kryt              Ctrl  zamerať protivníka
+R       poryv              H       liek              Medzerník   úskok
+I       výbava             J       denník            M     mapa
+K       talenty            F1      ako hrať          Esc   späť alebo pauza
+
+Pravým tlačidlom a ťahom otáčaš kameru. Ľavým útočíš.
+V nastaveniach sa dá zväčšiť písmo, upokojiť kameru, zapnúť dotykové
+ovládanie či znížiť množstvo detailov. V režime Príbeh dostane Ada menšie
+zásahy. V bezpečí ulož postup cez pauzu. Každá cesta má aj zálohu.
+Výber na veži sa uloží, potom sa môžeš vrátiť a dokončiť ďalšie úlohy.
+
+VETRISKO   /   WHERE THE WIND WENT
+
+Extract the entire folder and start Vetrisko.exe. Switch to English on
+the title screen. Start a journey on one of the three pages. Meet Mila
+in the Grove. The mill has stopped and Ada's father has not returned.
+
+WASD    walk               Shift   run               F     talk or interact
+Arrows  look               G       centre camera     Tab   swap weapon
+Z       strike or shoot    C       guard             Ctrl  lock on
+R       gust               H       heal              Space dodge
+I       gear               J       journal           M     map
+K       talents            F1      how to play       Esc   back or pause
+
+Right-drag to turn the camera. Left click to attack. In settings you can
+enlarge text, reduce camera motion, switch on touch controls or reduce
+scenery detail. In Story mode Ada takes less damage. Save from the pause
+menu while safe. Each journey has its own backup. Your decision in the
+tower stands, but you can revisit the valley to finish the other jobs.
+
+Pozície ostávajú v zariadení. Windows a web používajú vlastné samostatné
+úložiská. Hra nevyžaduje prihlásenie.
+Progress stays on this device. The Windows and browser editions save
+separately. No account is needed.
+
+Zdroje a licencie / Credits and licences    CREDITS.md

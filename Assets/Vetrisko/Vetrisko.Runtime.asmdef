@@ -1,0 +1,6 @@
+{
+    "name": "Vetrisko.Runtime",
+    "rootNamespace": "Vetrisko",
+    "references": ["Unity.InputSystem"],
+    "autoReferenced": true
+}
