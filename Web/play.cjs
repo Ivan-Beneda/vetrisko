@@ -110,3 +110,31 @@ test('English, portrait touch, inventory and a rotation during play', async () =
     await tap(195,610,'Walk');
   });
 });
+
+
+test('The full game viewport stays inside a narrow or rotated portfolio frame', async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  try {
+    await page.route(origin + '/host', route => route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">' +
+        '<style>body{margin:0 18px}iframe{display:block;width:100%;height:530px;border:0}</style>' +
+        '<iframe src="/?lang=en" title="Game"></iframe>',
+    }));
+    await page.goto(origin + '/host', { waitUntil: 'domcontentloaded' });
+    const frame = page.frameLocator('iframe');
+    await frame.locator('body[data-ready="true"]').waitFor({ state: 'attached', timeout: 125000 });
+    for (const [width, height] of [[360,800], [320,640], [412,915], [844,390], [568,320], [375,812]]) {
+      await page.setViewportSize({ width, height });
+      const result = await frame.locator('#app').evaluate(async el => {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return [innerWidth, document.documentElement.scrollWidth,
+          el.getBoundingClientRect().width, el.querySelector('canvas').getBoundingClientRect().right];
+      });
+      assert.deepEqual(result, Array(4).fill(width - 36));
+    }
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});
