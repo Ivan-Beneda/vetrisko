@@ -15,7 +15,7 @@ namespace Vetrisko.Play
         Job readJob;
         Point letter,inspecting;
         Point manual {get=>game.World.Pin;set=>game.World.Pin=value;}
-        bool HasAim=>manual!=Point.None || A.Guide(A.Focus)!=Point.None;
+        bool HasAim=>A.Ringing || manual!=Point.None || A.Guide(A.Focus)!=Point.None;
         V Aim()=>game.World.Trail();
         void Follow(Job job)
         {
@@ -29,9 +29,10 @@ namespace Vetrisko.Play
             var page=Sheet(T("Denník","Journal"),"",true);
             TwoPages(page,out var index,out var content);
             int complete=0;
-            for(Job j=Job.Valley;j<=Job.Arena;j++)if(A.Done(j))complete++;
-            Text(index,T("ÚLOHY   ","JOBS   ")+complete+" / 8","eyebrow padded");
-            for(Job j=Job.Valley;j<=Job.Arena;j++)
+            Job lastJob=A.Begun(Job.Signal)?Job.Signal:Job.Arena;
+            for(Job j=Job.Valley;j<=lastJob;j++)if(A.Done(j))complete++;
+            Text(index,T("ÚLOHY   ","JOBS   ")+complete+" / "+((int)lastJob+1),"eyebrow padded");
+            for(Job j=Job.Valley;j<=lastJob;j++)
             {
                 Job job=j;
                 bool chosen=j==readJob&&letter==Point.None;

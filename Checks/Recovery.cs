@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using Vetrisko;
 
 static class Recovery
@@ -38,11 +39,55 @@ static class Recovery
         reads++;
     }
 
+    // A 1.0 body emitted with the original item / job / mark counts.
+    // The full envelope is also checked with real 1.0 browser saves in release testing.
+    public static void Legacy(Adventure game)
+    {
+        Adventure Fixture(int goods=22,int jobs=8,int flags=34,Job tracked=Job.Valley)
+        {
+            using var source=new MemoryStream();
+            using var writer=new BinaryWriter(source);
+            game.WriteChapter(writer);
+            source.Position=0;
+            using var input=new BinaryReader(source);
+            using var page=new MemoryStream();
+            using var old=new BinaryWriter(page);
+            old.Write(input.ReadBytes(2+3*8+11*4)); // options, positions, progression through Rest
+            input.ReadInt32();
+            old.Write((int)tracked);
+            old.Write(input.ReadBytes(8*4)); // Weapon through LastRun
+            void Entries(int count=0,int size=4)
+            {
+                int full=input.ReadInt32();
+                int keep=count==0?full:count;
+                Check(keep<=full,"old array length");
+                old.Write(keep);
+                old.Write(input.ReadBytes(keep*size));
+                input.ReadBytes((full-keep)*size);
+            }
+            Entries(goods);Entries();Entries(jobs);Entries();Entries();Entries(flags,1);Entries();
+            Check(source.Position==source.Length,"fixture bounds");
+            page.Position=0;
+            using var reader=new BinaryReader(page);
+            return Adventure.ReadChapter(reader);
+        }
+        var migrated=Fixture();
+        Check(migrated!=null&&migrated.Ending==game.Ending&&migrated.Hp==game.Hp&&
+            migrated.Weapon==game.Weapon&&migrated.Coins==game.Coins&&migrated.Level==game.Level,"legacy progression");
+        Check(migrated.Focus==(game.Ending==Route.None?Job.Valley:Job.Signal)&&
+            migrated.Begun(Job.Signal)==(game.Ending!=Route.None)&&!migrated.Marked(Point.Wheel),"legacy signal");
+        Check(Fixture(tracked:Job.Archive)?.Focus==Job.Archive,"keep tracked side quest");
+        Check(Fixture(tracked:Job.Signal)==null,"impossible legacy task");
+        Check(Fixture(goods:23)==null&&Fixture(jobs:9)==null&&Fixture(flags:37)==null,"mixed eras");
+        RoundTrip(migrated);
+    }
+
     public static void CheckAll()
     {
         var mem=new Memory();
         var pages=new TravelBook(mem);
         var a=new Adventure(true,true);
+        Legacy(a);
         Check(pages.Read(1).Condition==Leaf.Empty,"empty");
         Check(pages.Save(-1,a)==Inscription.Invalid&&pages.Save(3,a)==Inscription.Invalid,"slots");
         Check(pages.Save(0,a)==Inscription.Written,"first");
@@ -86,7 +131,8 @@ static class Recovery
             x=>x.Stamina=float.PositiveInfinity,x=>x.Time=float.NaN,x=>x.Hp=x.HpMax+1,
             x=>x.pack[(int)Item.Knife]=2,x=>x.Foes[0].Hp=5000,x=>x.Give(Item.Key),
             x=>x.pack[(int)Item.Journal]=1,x=>x.Rest=(Point)65,x=>x.Mark(Point.Mill),
-            x=>x.herbs[0]=450,x=>x.rocks[0]=float.NaN,x=>x.PersonalBest=-1})
+            x=>x.Mark(Point.Wheel),x=>x.Mark(Point.Beacon),x=>x.Mark(Point.Father),x=>x.Give(Item.Chime),
+            x=>x.Focus=Job.Signal,x=>x.herbs[0]=450,x=>x.rocks[0]=float.NaN,x=>x.PersonalBest=-1})
         {
             var broken=new Adventure();breakIt(broken);
             Check(pages.Save(1,broken)==Inscription.Invalid,"semantics");

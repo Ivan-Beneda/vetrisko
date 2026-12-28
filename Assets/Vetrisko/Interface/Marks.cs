@@ -123,6 +123,42 @@ namespace Vetrisko.Play
             Coin(21,light);Coin(19.5f,shadow);Coin(17,Hex(0x28504c));
         }
 
+        // Cut each end of the ribbon to match the valley's pennants.
+        void Binding(E holder,bool mirrored=false,bool centre=false)
+        {
+            holder.generateVisualContent+=context=>
+            {
+                float w=holder.layout.width,h=holder.layout.height;
+                if(w<4||h<6||float.IsNaN(w)||float.IsNaN(h))return;
+                var p=context.painter2D;
+                Vector2 P(float x,float y)=>new Vector2(mirrored?w-x:x,y);
+                void Shape(Color colour,params Vector2[] points)
+                {
+                    p.BeginPath();p.MoveTo(points[0]);
+                    for(int i=1;i<points.Length;i++)p.LineTo(points[i]);
+                    p.ClosePath();p.fillColor=colour;p.Fill();
+                }
+                Color ink=new Color32(11,30,36,centre?(byte)234:(byte)211);
+                Color brass=Hex(0xe4aa5a);
+                if(centre)
+                {
+                    Shape(ink,P(17,0),P(w-17,0),P(w,h*.5f),P(w-17,h),P(17,h),P(0,h*.5f));
+                    Shape(brass,P(30,0),P(w-30,0),P(w*.5f,2));
+                    Shape(brass,P(30,h),P(w-30,h),P(w*.5f,h-2));
+                    bool west=holder.ClassListContains("west");
+                    if(west||holder.ClassListContains("east"))
+                    {
+                        float x=west?0:w, sign=west?1:-1;
+                        Shape(Hex(0xff9a67),P(x+3*sign,h*.5f),P(x+16*sign,h*.5f-10),P(x+16*sign,h*.5f+10));
+                    }
+                    return;
+                }
+                Shape(ink,P(0,0),P(w,0),P(w-10,h*.5f),P(w,h),P(0,h));
+                Shape(brass,P(0,0),P(3,0),P(3,h),P(0,h));
+                Shape(brass,P(0,0),P(w*.78f,0),P(0,1.56f));
+            };
+        }
+
         void Needle(E holder,float angle)
         {
             holder.style.rotate=new Rotate(new Angle(angle,AngleUnit.Degree));

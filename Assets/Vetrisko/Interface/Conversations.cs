@@ -34,6 +34,14 @@ namespace Vetrisko.Play
             Chapter("Na dotyk","Touch");
             Part("Zapni dotykové ovládanie v nastaveniach. Vľavo ťahaj páčku. Pri okraji sa rozbehneš. Potiahni prázdnu časť obrazovky na otočenie. Tlačidlá útoku a krytu môžeš podržať.",
                  "Enable touch in Settings. Drag the stick on the left, right to the edge to run. Swipe on empty ground to look around. Hold attack or guard to keep going.");
+            if(A.Ending!=Route.None)
+            {
+                Chapter("Otcov signál","Father’s signal");
+                Part("Na južnom brehu plesa otvor stavidlá. Zvoľ zdroj a potom cieľ. Nádoba sa vyleje, kým sa druhá nenaplní alebo prvá nevyprázdni. Rada počíta aj s tvojimi doterajšími ťahmi.",
+                    "Open the sluices on the south shore. Choose a source, then a destination. Water pours until one vessel is empty or the other full. Hints adapt to your moves.");
+                Part("Na hrebeni stoj v zlatom kruhu, kým sa neozve zvon. Pri úskoku nestratíš získaný čas. Druhý úder a porážka všetkých štyroch strážcov uvoľnia cestu.",
+                    "On the ridge, stand in the gold ring until the bell rings. Dodging keeps your progress. Ring it twice and defeat all four sentries to clear the way.");
+            }
             Chapter("Ukladanie","Saving");
             Part("Pri úspešnom zápise sa zobrazí Uložené. V súboji a počas skúšky sa ukladanie odloží. Webová hra a hra pre Windows majú samostatné zápisy. Prehliadač ich môže zmazať pri vyčistení údajov alebo po zatvorení súkromného okna.",
                 "Watch for Saved after a successful write. Combat and trials defer saving. The web and Windows editions have separate journeys. Clearing browser data or closing a private window can erase web saves.");
@@ -54,15 +62,17 @@ namespace Vetrisko.Play
                  "Music generated with OpenAI Sound. Combat effects and bell sounds are synthesised at startup."),"prose padded");
             Text(p,T("Písma Alegreya SC a Alegreya Sans   ·   Huerta Tipográfica   ·   SIL Open Font License 1.1",
                  "Alegreya SC and Alegreya Sans   ·   Huerta Tipográfica   ·   SIL Open Font License 1.1"),"small dim prose");
-            Text(p,"1.0.0   /   Windows + Web","small coin top");
+            Text(p,"1.1.0   /   Windows + Web","small coin top");
         }
 
+        E dialogueArea;
         void Conversation()
         {
             Page dialog=A.Dialogue(game.Meeting);
             if(dialog==null){Root.schedule.Execute(game.Close);return;}
             desk.AddToClassList("speaker");
-            var sq=Node(desk,"talkbox","talkbox");
+            var sq=dialogueArea=Node(desk,"talkbox","talkbox");
+            game.World.Rig.Headroom=Short?.32f:Tall?.46f:.59f;
             var actor=Valley.At(dialog.Named);
             string who=actor.Id==Point.Lock?"Tana":actor.IsPerson?actor.Sk.Split(' ')[0]:"";
             var row=Node(sq,"table-read");
@@ -151,7 +161,9 @@ namespace Vetrisko.Play
 
         void Finale()
         {
-            var p=Read(Sheet(A.EndingName(A.Ending),"select"));
+            desk.AddToClassList("postcard");
+            var sheet=Sheet(A.EndingName(A.Ending),"dispatch");
+            var p=Read(sheet);
             Text(p,T("ZÁVER CESTY","JOURNEY’S END"),"eyebrow padded");
             Text(p,A.Epilogue(A.Ending),"prose sub");
             Rule(p);
@@ -159,9 +171,10 @@ namespace Vetrisko.Play
             for(Job j=Job.Rescue;j<=Job.Arena;j++)if(A.Done(j))tasks++;
             Text(p,T($"Vedľajšie úlohy   {tasks} / 7\nListy   {A.Letters} / 4\nRázcestia   {A.Visited} / 5\nTruhlice   {A.Found} / 6",
                      $"Side quests   {tasks} / 7\nLetters   {A.Letters} / 4\nWaystones   {A.Visited} / 5\nChests   {A.Found} / 6"),"prose");
-            Text(p,T("Záver zostane zapísaný. Môžeš sa vrátiť za ľuďmi v údolí a dokončiť ich úlohy.",
-                "The ending stays written. Return to the valley and finish any remaining jobs."),"dim prose padded");
-            primary=Button(p,T("Ďalej objavovať","Keep exploring"),game.Close,"main","epilogue");
+            Text(p,T("OTCOV SIGNÁL","FATHER’S SIGNAL"),"eyebrow top");
+            Text(p,T("Na páke visí kúsok mapy. Pri plese otec zakreslil vodné koleso. Ďalšia výprava už tvoju voľbu nezmení.",
+                "A map fragment hangs from the lever. Father marked a water wheel by the lake. This next journey keeps your ending."),"dim prose padded");
+            primary=Button(sheet,T("Ďalej objavovať","Keep exploring"),game.Close,"main headroom","epilogue");
             if(game.CanWrite)game.WriteNow();
         }
     }

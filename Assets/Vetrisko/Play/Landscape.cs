@@ -29,6 +29,8 @@ namespace Vetrisko.Play
             new V[]{new V(-1,-26),new V(-10,-28),new V(-23,-33),new V(-38,-35)},
             new V[]{new V(33,-17),new V(49,-27),new V(67,-38),new V(86,-34),new V(99,-47)},
             new V[]{new V(69,-37),new V(62,-47),new V(56,-58)},
+            new V[]{new V(71,-37),new V(77,-45),new V(77,-54)},
+            new V[]{new V(2,89),new V(10,88),new V(14,91),new V(14,98)},
             new V[]{new V(0,33),new V(16,30),new V(44,23),new V(54,22)},
             new V[]{new V(-1,34),new V(-17,25),new V(-35,26),new V(-54,11)},
             new V[]{new V(0,60),new V(0,71),new V(-5,78),new V(2,89),new V(0,106)}
@@ -234,7 +236,7 @@ namespace Vetrisko.Play
                 if(id=="Mill")mill=house;
                 if(id=="Tower")tower=house;
             }
-            bridge=new Sculpture("Bridge",root,art.Wood);bridge.Place(new V(0,53));
+            bridge=new Sculpture("Bridge",root,art.Rock);bridge.Place(new V(0,53));
             var chime=new Sculpture("Bells",root,art.Wood);chime.Place(new V(77,36),180);
             Bells=chime;
             art.Put("Glacial erratics",root,b,art.Rock,true);
@@ -250,7 +252,34 @@ namespace Vetrisko.Play
                 Vector3 p=new Vector3(-4.89f,.833f+i*1.596f,45.194f);
                 grid.Trunk(p,p+Vector3.right*9.78f,.175f,.175f,6,0x9a5837);
             }
-            gate=art.Put("Portcullis",root,grid,art.Wood,true);
+            gate=art.Put("Portcullis",root,grid,art.Rock,true);
+            Crossing();
+        }
+
+        // Two pairs of wind pennants echo the path back towards the village.
+        void Crossing()
+        {
+            var wood=new Brush(426);
+            var cloth=new Brush(427);
+            for(int i=0;i<2;i++)for(int s=-1;s<=1;s+=2)
+            {
+                float z=i==0?47.5f:58.5f;
+                var basePoint=new Vector3(s*4.86f,-.35f,z);
+                var cap=basePoint+Vector3.up*4.12f;
+                wood.Trunk(basePoint,cap,.132f,.072f,8,0x714030);
+                wood.Trunk(cap-Vector3.up*.39f,cap,.105f,.131f,8,0xb86c35);
+                wood.Trunk(cap,cap+Vector3.up*.38f,.135f,0,6,0xffd277);
+                for(int line=0;line<2;line++)
+                {
+                    Vector3 pin=cap-Vector3.up*(.37f+line*.49f);
+                    Vector3 wing=Vector3.right*(.95f+i*.29f)+Vector3.back*(.23f*s);
+                    var ink=Paint(line==1?0xeeb15a:i==1?0x2a8585:0xb12931);
+                    cloth.Tri(pin,pin-Vector3.up*.48f,pin+wing,ink,.91f);
+                    cloth.Tri(pin-Vector3.up*.48f,pin,pin+wing,ink,.91f);
+                }
+            }
+            art.Put("Bridge finials",root,wood,art.Rock,true);
+            art.Put("Bridge pennants",root,cloth,art.Leaf,true);
         }
         public Sculpture Bells { get; private set; }
 
@@ -322,8 +351,9 @@ namespace Vetrisko.Play
 
         bool Clear(V p)
         {
-            if(!Valley.Walkable(p,true,1.5f)||RoadDistance(p)<2.78f) return false;
+            if(Valley.BridgeDeck(p,3f)||!Valley.Walkable(p,true,1.5f)||RoadDistance(p)<2.78f) return false;
             if(Abs(p.X)<11 && p.Z<6 || V.Dist(p,Valley.At(Point.Trial).Pos)<15 || p.Z>74 && Abs(p.X)<19) return false;
+            if((p-Valley.At(Point.Wheel).Pos).Sq<57 || (p-Valley.At(Point.Beacon).Pos).Sq<170) return false;
             foreach(Place a in Valley.Places) if((a.Pos-p).Sq<10.89f) return false;
             foreach(V v in Valley.Herbs) if((v-p).Sq<3.6f) return false;
             foreach(V v in Valley.Ores) if((v-p).Sq<3.6f) return false;
@@ -354,12 +384,16 @@ namespace Vetrisko.Play
                     if(pine||trees.Choose(3)==0)
                     {
                         float spin=trees.Next(0,6);
-                        int c=trees.Choose(2)==0?0x256059:0x275953;
+                        bool high=p.Z>69;
+                        int c=high?0x264757:trees.Choose(2)==0?0x256059:0x275953;
                         for(int k2=0;k2<3;k2++)
                         {
                             float level=.26f+k2*.177f;
                             trees.Trunk(q+Vector3.up*level*h,q+Vector3.up*(level+.412f)*h,
-                                (.227f-.034f*k2)*h,0,7,k2==2?0x467c5d:c,spin+k2*.32f,.49f);
+                                (.227f-.034f*k2)*h,0,7,k2==2?(high?0x457279:0x467c5d):c,spin+k2*.32f,.49f);
+                            if(high&&k2>0)
+                                trees.Trunk(q+Vector3.up*(level+.122f)*h,q+Vector3.up*(level+.425f)*h,
+                                    (.17f-.023f*k2)*h,0,7,k2==2?0xd4e3e1:0x95bdc0,spin+k2*.32f,.49f);
                         }
                     }
                     else
@@ -373,7 +407,8 @@ namespace Vetrisko.Play
                 for(int k=0;k<214;k++)
                 {
                     var p=center+new V(grass.Next(-12,12),grass.Next(-12,12));
-                    if(!Valley.Walkable(p,true,.2f)||RoadDistance(p)<2.04f)continue;
+                    if(Valley.BridgeDeck(p,.69f)||!Valley.Walkable(p,true,.2f)||RoadDistance(p)<2.04f)continue;
+                    if((p-Valley.At(Point.Wheel).Pos).Sq<27 || (p-Valley.At(Point.Beacon).Pos).Sq<64)continue;
                     if(p.X< -55 && grass.Choose(2)==1)continue;
                     Vector3 q=Ground.On(p,-.061f);
                     int color=pine?0x61955c:grass.Choose(6)==0?0xd9bd65:0x86a747;

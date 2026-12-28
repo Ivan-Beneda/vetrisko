@@ -3,7 +3,8 @@
 *.ps1 text eol=lf
 *.py text eol=lf
 *.unity -text
-*.meta -text
+# Unity leaves a space after the colon of unassigned importer properties.
+*.meta -text whitespace=-blank-at-eol
 *.asset -text
 *.mat -text
 *.fbx binary

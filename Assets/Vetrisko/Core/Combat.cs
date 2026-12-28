@@ -82,7 +82,7 @@ namespace Vetrisko
         public float WindCooldown => 8-Rank(Talent.Gale)*.85f;
         public int WindDamage => 24+Rank(Talent.Gale)*10+Level*2;
         public float SwingTime => Weapon==Item.Pike?.6f:Ranged?.54f:Weapon==Item.Foil?.29f:.365f;
-        public bool Battling => Danger>0 || TrialRunning;
+        public bool Battling => Danger>0 || TrialRunning || Ringing;
         V dashVector,attackVector;
         float energyPause,comboWait,companionWait,impactWait,guardWait;
         int attackPower;
@@ -425,6 +425,12 @@ namespace Vetrisko
                         Wound(from,Attack+8,false);
                     }
                     Stamina=MathF.Min(StaminaMax,Stamina+14);
+                    if(Charm==Item.Chime)
+                    {
+                        Hp=Math.Min(HpMax,Hp+12);
+                        GaleWait=0;
+                        Emit(Cue.Bell,Pos,T("Zvonček  ·  poryv pripravený","Bell  ·  gust ready"),2);
+                    }
                     Emit(Cue.Parry,Pos,T("Odrazené!","Parry!"));
                     return;
                 }
@@ -479,6 +485,7 @@ namespace Vetrisko
         {
             Deaths++;
             EndTrial(false);
+            EndSignal(false);
             Reposition(Valley.At(Rest).Pos);
             Say("Späť pri rázcestí. Výbava zostala v batohu.","Back at a waystone. All your gear is safe.",Cue.Defeat);
         }

@@ -8,7 +8,7 @@ namespace Vetrisko.Play
 {
     internal enum Panel
     { Cover, Walk, Pause, Bag, Talents, Map, Journal, Dialogue, Chimes, Vane,
-      Forge, Trade, Rest, Options, Guide, Finale, Confirm, Credits, Slots }
+      Forge, Trade, Rest, Options, Guide, Finale, Confirm, Credits, Slots, Water }
 
     internal struct Pad
     {
@@ -123,7 +123,7 @@ namespace Vetrisko.Play
         internal bool Playing=>playing;
         internal void Open(Panel p)
         {
-            if((Current==Panel.Vane||Current==Panel.Chimes)&&Current!=p)State.ClosePuzzle();
+            if((Current==Panel.Vane||Current==Panel.Chimes||Current==Panel.Water)&&Current!=p)State.ClosePuzzle();
             if(Current==Panel.Options)RememberOptions();
             if(p==Panel.Pause&&Current==Panel.Walk)SaveIfChanged();
             Current=p;Virtual=default;
@@ -134,6 +134,12 @@ namespace Vetrisko.Play
         internal void Talk()
         {
             var a=State.Nearest();
+            if(State.Ringing||State.TrialRunning)return;
+            if(a.Available&&a.Point!=Point.None&&State.Battling&&State.Guarded(a.Point))
+            {
+                State.Emit(Cue.Info,State.Pos,Words("Najprv poraz strážcov.","Defeat the sentries first."));
+                return;
+            }
             if(!a.Available)
             {
                 if(State.Guide(State.Focus)!=Point.None) State.Emit(Cue.Info,State.Pos,State.Objective(State.Focus));
@@ -150,12 +156,16 @@ namespace Vetrisko.Play
         internal bool Answer(Choice id)
         {
             if(Current!=Panel.Dialogue||!State.Choose(Meeting,id))return false;
+            if(State.Ringing||State.Puzzle==Sequence.Water||id==Choice.March||id==Choice.Free||id==Choice.Hearth)
+                World.Pin=Point.None;
             Bookmark();
             if(id==Choice.Trade)Open(Panel.Trade);
             else if(id==Choice.Craft)Open(Panel.Forge);
-            else if(id==Choice.Solve)Open(State.Puzzle==Sequence.Vanes?Panel.Vane:Panel.Chimes);
+            else if(id==Choice.Solve)Open(State.Puzzle switch {
+                Sequence.Vanes=>Panel.Vane, Sequence.Water=>Panel.Water,_=>Panel.Chimes
+            });
             else if(id==Choice.Hearth||id==Choice.March||id==Choice.Free)Open(Panel.Finale);
-            else if((id==Choice.Offer||id==Choice.Deliver||id==Choice.AcceptHunt||id==Choice.Help||id==Choice.Thank)
+            else if((id==Choice.Reunion||id==Choice.Offer||id==Choice.Deliver||id==Choice.AcceptHunt||id==Choice.Help||id==Choice.Thank)
                     && State.Dialogue(Meeting)!=null) Open(Panel.Dialogue);
             else Close();
             return true;
@@ -190,8 +200,10 @@ namespace Vetrisko.Play
                 if(Current==Panel.Cover && (Press(kb?.enterKey)||Press(gp?.buttonSouth))) Continue();
                 else if(Current!=Panel.Cover && (Press(kb?.escapeKey)||Press(gp?.buttonEast))) Close();
             }
-            float sim=Current==Panel.Walk||!playing?dt:0;
-            World.Draw(sim,Time.unscaledTime,!playing,Current!=Panel.Walk,Calm);
+            bool finale=Current==Panel.Finale;
+            float sim=Current==Panel.Walk||!playing||finale&&!Calm?dt:0;
+            var talking=Current==Panel.Dialogue?Meeting:Point.None;
+            World.Draw(sim,Time.unscaledTime,!playing,Current!=Panel.Walk,Calm,finale,talking);
             MusicStep(dt);
             FileStep(dt);
             Painted?.Invoke(dt);
@@ -247,7 +259,7 @@ namespace Vetrisko.Play
             if(input.Center){World.Rig.Reset(State.Face);Lock=null;}
             V ahead=World.Rig.Ahead;
             V move=ahead*input.Move.y+ahead.Side*input.Move.x;
-            if(Lock!=null && (!Lock.Alive||V.Dist(State.Pos,Lock.Pos)>22))Lock=null;
+            if(Lock!=null && (!Lock.Alive||!State.Foes.Contains(Lock)||V.Dist(State.Pos,Lock.Pos)>22))Lock=null;
             if(input.Face)
             {
                 Lock=Lock==null?State.FindTarget(ahead,19,true):null;

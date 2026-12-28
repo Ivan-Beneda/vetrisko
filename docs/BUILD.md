@@ -10,13 +10,13 @@ Use Node.js 24 and run the following command at the repository root.
 node Web/serve.mjs
 ```
 
-Open [the Slovak start screen](http://127.0.0.1:4236/?lang=sk) or [a new story-mode journey in English](http://127.0.0.1:4236/?lang=en&story=1). Serve the six files in `dist` together. Keep the three gzip payloads with the extension `.unityweb`. The loader provides a decompression fallback for static hosts. Use a stable path to keep the browser's local save location stable. Opening the HTML directly from a file URL is unsupported.
+Open [the Slovak start screen](http://127.0.0.1:4236/?lang=sk) or [a new story-mode journey in English](http://127.0.0.1:4236/?lang=en&story=1). Serve the six files in `dist` together. Keep the three gzip payloads with the extension `.unityweb`. The loader provides a decompression fallback for static hosts. Keep the same origin, storage partition and path on upgrades. Append `fit=host` to an embedded player URL if the host controls frame size. That mode uses the complete dynamic viewport height and omits the fallback height message. Opening the HTML directly from a file URL is unsupported.
 
 ## Build from the project
 
 Use a short checkout path. Unity 6000.7.1f1 with Windows x64 Mono and Web Build Support was used. URP, input and interface dependencies are pinned in [the package lock](../Packages/packages-lock.json). Use the project root and open [the playable scene](../Assets/Vetrisko/Vetrisko.unity). In the Editor, switch to the chosen platform and select **Vetrisko / Build web player** or **Vetrisko / Build Windows player**.
 
-For the Unity CLI, close other Editors using this checkout. Run one command at a time. The static methods write into `Builds/Browser` and `Builds/Windows` respectively.
+For the Unity CLI, close other Editors using this checkout. Run one command at a time. Without an explicit output, the static methods write into `Builds/Browser` and `Builds/Windows` respectively. The CLI passes `--output` to those methods as `-buildOutput`. Use a new directory for each build. Keep the final directory name `Browser` in the web build because the static loader reads files named `Browser.*`.
 
 ```powershell
 unity build . --target WebGL --execute-method Vetrisko.Editor.Publication.Browser --format json
@@ -27,7 +27,9 @@ unity build . --target StandaloneWindows64 --execute-method Vetrisko.Editor.Publ
 ./Checks/Package.ps1 -Smoke
 ```
 
-Inspect the build result and the **VETRISKO BUILD PASS** message. The Editor menu exporter checks platform and scene, uses strict mode and rejects the wrong browser compression settings. Packaging needs PowerShell 7. It accepts a different runtime folder via `-Player` and requires an unused destination via `-Archive` for repeated runs. It includes the player, runtime dependencies, instructions, credits and both font licences. It checks every archive entry against its source and scans for local profile paths. A successful smoke test runs the executable extracted from that ZIP through all three decisions and reloads the saved journey. The executable is unsigned.
+Inspect the build result and the **VETRISKO BUILD PASS** message. The Editor menu exporter checks platform and scene, uses strict mode and rejects the wrong browser compression settings. Packaging needs PowerShell 7. It accepts a different runtime folder via `-Player` and requires an unused destination via `-Archive` for repeated runs. It includes the player, runtime dependencies, instructions, credits and both font licences. It checks every archive entry against its source and scans for local profile paths. A successful smoke test runs the executable extracted from that ZIP through all three decisions. Each route continues through the water puzzle, watch bell fight and reunion. It verifies the equipped charm on a saved page and again after returning to the main menu and loading it. The executable is unsigned.
+
+The standalone exporter uses Unity’s [additional compiler arguments](https://docs.unity.com/en-us/engine/6000.7/script-reference/unityeditor/playersettings/setadditionalcompilerarguments) to apply a C# [PathMap](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-options/appconfig-compiler-option#pathmap) during release builds. The game assembly’s CodeView record then refers to `/_/vetrisko` and the exporter restores the previous arguments. Unity may serialize an empty list for the Standalone target. Keep the mapping out of normal debugging sessions. The packaging check rejects machine paths in this record and checks the contents of the resulting archive for the current home directory. Vendor assemblies stay intact.
 
 ## Test independently
 
@@ -48,9 +50,11 @@ if ($p.ExitCode -ne 0) { throw 'Player check failed' }
 Select-String -Path journey.log -Pattern 'VETRISKO PLAYER PASS'
 ```
 
-The check uses actual gameplay requests, UI actions and save validation. `-vetrisko-short` selects the shorter route. Add `-vetrisko-home` for the village decision or leave both switches out for the letters route. `-vetrisko-en`, `-vetrisko-lite`, `-vetrisko-big` and `-vetrisko-touch` adjust the test presentation. A test with simulated touch controls does not certify any physical handset.
+The check supplies an input sequence to the gameplay simulation and navigation events to UI Toolkit. It records the actual rendered scene, menu actions and save validation. It does not imitate a physical keyboard or controller. `-vetrisko-short` selects the shorter route. Add `-vetrisko-home` for the village decision or leave both switches out for the letters route. `-vetrisko-en`, `-vetrisko-lite`, `-vetrisko-big` and `-vetrisko-touch` adjust the test presentation. A test with simulated touch controls does not certify any physical handset.
 
-For the showcase, use the full Slovak route with `-vetrisko-film` and 1600 × 900. Keep graphics enabled. Run `python Checks/Footage.py path/to/Proof-id path/to/new/output` with NumPy and FFmpeg on the path. This cut expects the full route's clip sequence and a 48 kHz stereo device. It preserves 30 frames per second, extracts the original stereo passages, adds short gain fades at cuts and produces the film, a silent hover excerpt and two caption files. Test captures are larger than the released game.
+For the showcase, use the full Slovak route with `-vetrisko-film` and 1600 × 900. Keep graphics enabled. Run `python Checks/Footage.py path/to/Proof-id path/to/new/output` with NumPy and FFmpeg on the path. This cut expects the full route's clip sequence and a 48 kHz stereo device. It preserves 30 frames per second, extracts the original stereo passages, adds short gain fades at cuts and produces the film, a silent five-second hover excerpt and two caption files. Test captures are larger than the released game.
+
+For a second, smaller copy, run `python Checks/Footage.py path/to/Proof-id path/to/new/site-output --compact 960`. The two-pass render goes back to the original frames and audio. It keeps both caption files and every frame. Pass logs stay with the original capture. The compact path checks a budget of 4.0 to 4.6 MB for this cut. The hover clip comes from the full-size run.
 
 ## Optional art work
 
@@ -62,4 +66,4 @@ blender --background --factory-startup --python-exit-code 1 --python Art/cameos.
 node Art/imprint.cjs Builds/art/prints
 ```
 
-The last command needs `@napi-rs/canvas` resolved by Node. Blender scripts supply original mesh geometry and named parts. [The runtime sculpture loader](../Assets/Vetrisko/Play/Sculpture.cs) animates the parts. The Ogg masters are checked in, so no generative service or raw WAV takes are needed to rebuild the application.
+Use `--group signal` to export the two mechanisms and Pavol separately. The last command needs `@napi-rs/canvas` resolved by Node. Blender scripts supply original mesh geometry and named parts. [The runtime sculpture loader](../Assets/Vetrisko/Play/Sculpture.cs) animates the parts. The Ogg masters are checked in, so no generative service or raw WAV takes are needed to rebuild the application.

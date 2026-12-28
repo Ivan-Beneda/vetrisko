@@ -30,7 +30,8 @@ namespace Vetrisko
         Spindle, Mill, Shaft, Bells, Lock, Tower, Trial, Farewell,
         Village, Quarry, Forest, Ridge, Lake, Goat,
         NoteVillage, NoteQuarry, NoteForest, NoteLake,
-        BoxRoof, BoxShed, BoxRuin, BoxLake, BoxBridge, BoxPeak
+        BoxRoof, BoxShed, BoxRuin, BoxLake, BoxBridge, BoxPeak,
+        Wheel, Beacon, Father
     }
 
     public enum Breed { Hound, Moth, Warden, Hart }
@@ -38,13 +39,13 @@ namespace Vetrisko
     public enum Route { None, Hearth, March, Free }
     public enum Ally { None, Kestrel, Fox }
     public enum Talent { Heart, Steel, Stride, Gale }
-    public enum Job { Valley, Rescue, Medicine, Herd, Prospect, Hunt, Archive, Arena }
-    public enum Sequence { None, Vanes, Bells }
+    public enum Job { Valley, Rescue, Medicine, Herd, Prospect, Hunt, Archive, Arena, Signal }
+    public enum Sequence { None, Vanes, Bells, Water }
     public enum Gear { None, Weapon, Armour, Charm, Use, Material, Quest }
     public enum Item
     {
         Empty, Knife, Pike, Bow, Foil, StormBow, Coat, Mail, Cloak, Amber, Feather, Compass,
-        Tonic, Soup, Salt, Plant, Rock, Plume, Cog, Shaft, Key, Journal
+        Tonic, Soup, Salt, Plant, Rock, Plume, Cog, Shaft, Key, Journal, Chime
     }
 
     public readonly struct Place
@@ -57,8 +58,8 @@ namespace Vetrisko
         { Id = id; Pos = new V(x,z); Sk = sk; En = en; }
         public bool IsCamp => Id >= Point.Village && Id <= Point.Lake;
         public bool IsLetter => Id >= Point.NoteVillage && Id <= Point.NoteLake;
-        public bool IsCache => Id >= Point.BoxRoof;
-        public bool IsPerson => Id >= Point.Home && Id <= Point.Apprentice || Id == Point.Farewell;
+        public bool IsCache => Id >= Point.BoxRoof && Id <= Point.BoxPeak;
+        public bool IsPerson => Id >= Point.Home && Id <= Point.Apprentice || Id == Point.Farewell || Id == Point.Father;
     }
 
     public readonly struct Obstacle
@@ -122,7 +123,10 @@ namespace Vetrisko
             new Place(Point.BoxRuin,-89,38,"Schránka baníkov","Miners' cache"),
             new Place(Point.BoxLake,99,-49,"Čln na suchu","Beached boat"),
             new Place(Point.BoxBridge,19,36,"Mostárska debna","Bridge chest"),
-            new Place(Point.BoxPeak,-20,88,"Odkaz kartografov","Cartographers' cache")
+            new Place(Point.BoxPeak,-20,88,"Odkaz kartografov","Cartographers' cache"),
+            new Place(Point.Wheel,77,-54,"Vodné koleso","Water wheel"),
+            new Place(Point.Beacon,14,91,"Strážny zvon","Watch bell"),
+            new Place(Point.Father,14,98,"Pavol • Adin otec","Pavol • Ada’s father")
         };
         public static Place At(Point id) => Places[(int)id];
 
@@ -200,6 +204,10 @@ namespace Vetrisko
             new V(-70,31),new V(-82,34),new V(-95,8),new V(-83,-17),new V(-58,-24),
             new V(-104,35),new V(83,41),new V(20,33),new V(16,72),new V(-13,99),new V(51,-33)
         };
+        // Keep procedural decoration off the bridge and its two level approaches.
+        public static bool BridgeDeck(V p,float verge=0) =>
+            MathF.Abs(p.X)<=5.3f+verge && p.Z>=42-verge && p.Z<=64+verge;
+
         public static float Limit(float v,float lo,float hi) => MathF.Min(hi,MathF.Max(lo,v));
         public static float Smooth(float v)
         {

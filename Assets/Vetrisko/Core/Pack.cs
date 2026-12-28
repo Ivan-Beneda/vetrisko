@@ -52,7 +52,10 @@ namespace Vetrisko
             new Goods(Item.Cog,Gear.Material,0,14,"Ozubené koleso","Cogwheel","Súčasť kovového strážcu. Vzácna súčiastka.","A rare moving part from a metal warden."),
             new Goods(Item.Shaft,Gear.Quest,0,0,"Hriadeľ mlyna","Mill spindle","Zapadá do mechanizmu v mlyne.","Fits into the mechanism at the mill."),
             new Goods(Item.Key,Gear.Quest,0,0,"Pečať vetra","Wind seal","Na moste treba tri. Hľadaj mlyn, lom a zvonkohru.","The bridge needs three. Find the mill, quarry and chimes."),
-            new Goods(Item.Journal,Gear.Quest,0,0,"List správcovi","A letter to the steward","Zozbieraj štyri a zájdi za Teou do Hája.","Bring four letters to Tea in the Grove.")
+            new Goods(Item.Journal,Gear.Quest,0,0,"List správcovi","A letter to the steward","Zozbieraj štyri a zájdi za Teou do Hája.","Bring four letters to Tea in the Grove."),
+            new Goods(Item.Chime,Gear.Charm,4,0,"Zvonček z priesmyku","Pass bell",
+                "Úspešné odrazenie útoku obnoví poryv a vylieči 12 zdravia.",
+                "A successful parry readies your gust and restores 12 health.")
         };
         public static Goods Find(Item id) => All[(int)id];
         public static readonly Item[] Shop = {

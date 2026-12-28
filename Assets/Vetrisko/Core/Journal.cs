@@ -12,6 +12,7 @@ namespace Vetrisko
             Job.Prospect=>T("Prvá iskra","First sparks"),
             Job.Hunt=>T("Hliadka v poliach","Field patrol"),
             Job.Archive=>T("Štyri listy","Four letters"),
+            Job.Signal=>T("Otcov signál","Father’s signal"),
             _=>T("Skúška kruhu","Trial of the ring")
         };
 
@@ -33,6 +34,10 @@ namespace Vetrisko
                     if(!GateOpen) return Point.Lock;
                     if(Guarded(Point.Tower)) return Point.Tower;
                     return !Marked(Point.Farewell)?Point.Farewell:Point.Tower;
+                case Job.Signal:
+                    if(Ending==Route.None)return Point.None;
+                    if(!Marked(Point.Wheel))return Point.Wheel;
+                    return Marked(Point.Beacon)?Point.Father:Point.Beacon;
                 case Job.Rescue: return Begun(job)&&!Marked(Point.Courier)?Point.Courier:Point.Ranger;
                 case Job.Medicine: return Point.Herbalist;
                 case Job.Herd: return Begun(job)&&!Following?Point.Goat:Point.Shepherd;
@@ -59,6 +64,7 @@ namespace Vetrisko
         public V Destination(Job j)
         {
             Point p=Guide(j);
+            if(j==Job.Signal&&Ringing&&Pulses<2)return Plate(Pulses);
             V current=Valley.At(p).Pos;
             if(Begun(j)&&!Done(j))
             {
@@ -93,6 +99,18 @@ namespace Vetrisko
         public string Objective(Job job)
         {
             if(Done(job) && (job!=Job.Arena||!TrialRunning)) return job==Job.Valley?EndingName(Ending):T("Splnené","Complete");
+            if(job==Job.Signal)
+            {
+                if(Ending==Route.None)return T("Rozhodni vo veži","Choose at the tower");
+                if(Ringing)
+                {
+                    if(Pulses==2)return T("Zostávajúci strážcovia  ","Sentries left  ")+Sentries;
+                    return T("Zlatá platňa  ","Gold plate  ")+(Pulses+1)+"/2  ·  "+(int)(100*Charge)+" %";
+                }
+                if(!Marked(Point.Wheel))return T("Preskúmaj koleso na brehu plesa","Inspect the wheel by the lake");
+                return Marked(Point.Beacon)?T("Oslov otca na hrebeni","Speak to Father on the ridge"):
+                    T("Nájdi zvon na východ od veže","Find the bell east of the tower");
+            }
             if(job==Job.Arena) return TrialRunning?
                 T($"Vlna {Wave}/3  ·  zostaň v kruhu",$"Wave {Wave}/3  ·  stay inside"):T("Vstúp do kamenného kruhu","Enter the stone ring");
             if(Begun(job))
@@ -123,6 +141,16 @@ namespace Vetrisko
 
         public string Story(Job j)
         {
+            if(j==Job.Signal)
+            {
+                if(Done(j))return Afterword();
+                if(Marked(Point.Beacon))return T("Zvon dohral a z útrob hory sa vynoril človek. Aj po siedmich rokoch poznám ten krok.",
+                    "The bell fell silent. A figure emerged from the mountain. Even after seven years, I know that walk.");
+                if(Marked(Point.Wheel))return T("Keď som vyrovnala hladiny, v rúre zazneli dva údery. Na východ od veže je strážny zvon. Otec ma ním kedysi volal domov.",
+                    "When the water settled, two knocks came through the pipe. East of the tower is the watch bell Father used to call me home.");
+                return T("Na rukoväti vo veži bol priviazaný kúsok otcovej mapy. Nakreslil naň koleso pri južnom brehu plesa a dve rovnaké kvapky.",
+                    "A scrap of Father’s map was tied to the lever. It shows a wheel on the south shore of the lake, and two identical drops.");
+            }
             if(j==Job.Valley && Ending!=Route.None) return Epilogue(Ending);
             if(j==Job.Valley)
             {
@@ -161,6 +189,15 @@ namespace Vetrisko
             _=>T("Pri plese sa dodnes krúti malé koleso. Poháňa ho voda. Keby rozdeľovač začal pracovať sám, nikto z nás by už nemusel bývať vo veži. Ani ty, priateľu.",
                 "A little wheel still turns at the lake. Water drives it. If the splitter could move on its own, none of us would have to live in the tower. Not even you, my friend.")
         };
+        public string Afterword() => Ending switch {
+            Route.March=>T("Pavol sa dotkne jazýčka zvončeka. „Keď budeš s Otom na stráži, zazvoň dvakrát. Dolu pri ručnom mlyne budem vedieť, že si v poriadku.“",
+                "Pavol touches the bell’s clapper. “When you’re on watch with Oto, ring twice. Down at the hand mill I’ll know you’re safe.”"),
+            Route.Hearth=>T("„Na prvý voz s múkou sadnem ja,“ povie Pavol. „Ty kresli pomedzi zákruty. Keď sa v hmle stratíme, ozvi sa mi dvoma údermi.“",
+                "“I’ll ride the first flour cart,” says Pavol. “You draw the bends. If we lose each other in the mist, give me two knocks.”"),
+            _=>T("Pavol vytiahne mapu a podá mi ceruzku. „Jeden nádych pre mlyn, druhý pre pece. Zakreslíš mi ešte cestu domov?“",
+                "Pavol unfolds his map and hands me a pencil. “The mill gets one breath, the kilns the next. Will you draw me the way home?”")
+        };
+
         public string EndingName(Route path) => path switch {
             Route.Hearth=>T("Chlieb pre Háj","Bread for the Grove"),
             Route.March=>T("Stráž na hrebeni","Watch on the ridge"),

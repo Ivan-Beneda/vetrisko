@@ -28,6 +28,7 @@ namespace Vetrisko.Play
         internal ILocalPages PreviewPages {get;set;}
         internal bool CanWrite=>playing&&State!=null&&State.SafeToRecord;
         bool waiting,needsPrefs;
+        string touchPreference="touch";
         float lastInk,when;
         internal void LargerText(bool enable)=>Larger=enable;
         internal void Tips(bool enable)=>Guides=enable;
@@ -55,7 +56,10 @@ namespace Vetrisko.Play
                 if(last>=0&&last<TravelBook.Slots)Slot=last;
                 if(!url.Contains("lang="))English=Flag("en",English);
                 if(!url.Contains("story="))StoryMode=Flag("story",StoryMode);
-                Touch=Flag("touch",Touch);
+                // A keyboard journey resumed on a coarse pointer must still have a stick.
+                // Keep the layout selection independent for each input environment.
+                touchPreference=Touch?"touchScreen":"touch";
+                Touch=Flag(touchPreference,Touch);
                 Calm=Flag("calm",Calm);LowDetail=Flag("lite",LowDetail);
                 Larger=Flag("text",false);Guides=Flag("guides",true);ShowCompass=Flag("needle",true);
                 Sensitivity(Number("turn",1,.38f,2.4f));
@@ -72,7 +76,7 @@ namespace Vetrisko.Play
             {
                 void Set(string key,bool on)=>PlayerPrefs.SetInt(Pref+key,on?1:0);
                 PlayerPrefs.SetInt(Pref+"last",Slot);
-                Set("en",English);Set("story",StoryMode);Set("touch",Touch);Set("calm",Calm);
+                Set("en",English);Set("story",StoryMode);Set(touchPreference,Touch);Set("calm",Calm);
                 Set("lite",LowDetail);Set("text",Larger);Set("guides",Guides);Set("needle",ShowCompass);
                 PlayerPrefs.SetFloat(Pref+"turn",ViewSpeed);
                 PlayerPrefs.SetFloat(Pref+"music",Music);

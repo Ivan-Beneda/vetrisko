@@ -119,7 +119,8 @@ namespace Vetrisko.Play
         {
             if(touchWind==null)return;
             Set(windText,A.GaleWait>.04f?CeilToInt(A.GaleWait)+" s":T("Poryv","Gust"));
-            Set(tonicText,T("Liek ","Heal ")+(A.Count(Item.Tonic)+A.Count(Item.Soup)));
+            int count=A.Count(Item.Tonic)+A.Count(Item.Soup);
+            Set(tonicText,(count>=10?"× ":T("Liek ","Heal "))+count);
             touchDash.EnableInClassList("waiting",A.DodgeWait>0||A.Stamina<24);
             touchGuard.EnableInClassList("waiting",A.Stamina<4);
             touchWind.EnableInClassList("waiting",A.GaleWait>.04f);

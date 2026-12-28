@@ -18,6 +18,7 @@ namespace Vetrisko.Play
         float uiWait,alertTime,goalClock;
         int lastLevel=-1,lastHp=-1;
         string lastTask="";
+        readonly Queue<(string text,bool good)> receipts=new Queue<(string,bool)>();
         readonly List<(L label,float finish)> messages=new List<(L,float)>();
         readonly List<(L label,Vector3 position,float start)> hits=new List<(L,Vector3,float)>();
         void AttachGauges()
@@ -34,6 +35,7 @@ namespace Vetrisko.Play
             talk.clicked+=()=>{game.Virtual.Interact=true;};
             mission.RegisterCallback<ClickEvent>(e=>ShowJournal());
             Needle(needle,0);
+            Binding(status);Binding(keys,true);Binding(opponent,false,true);
             if(hand!=null&&hand.panel==null)hand.usageHints=UsageHints.DynamicTransform;
         }
         void ClearFeedback()
@@ -42,7 +44,7 @@ namespace Vetrisko.Play
             goalClock=uiWait=alertTime=0;lastTask="";
             manual=Point.None;
             lastLevel=lastHp=-1;
-            order.Clear();
+            receipts.Clear();order.Clear();
         }
         void WalkPanel()
         {
@@ -73,6 +75,11 @@ namespace Vetrisko.Play
             lastLevel=lastHp=-1;
             uiWait=0;
             RefreshWalking(0);
+            while(receipts.Count>0)
+            {
+                var slip=receipts.Dequeue();
+                Notice(slip.text,slip.good);
+            }
         }
 
         string Species(Foe f)=>f.Kind switch {
@@ -120,9 +127,28 @@ namespace Vetrisko.Play
             var view=game.World.Rig.Camera.WorldToViewportPoint(target);
             float w=Root.layout.width,h=Root.layout.height;
             if(float.IsNaN(w)||float.IsNaN(h))return;
-            float margin=Tall?118:game.Touch?210:129;
-            float px=view.z<0?.5f*w:Clamp(view.x*w,margin,w-margin);
-            float py=view.z<0?75:Clamp((1-view.y)*h-83,Tall?146:74,h*.54f);
+            float margin=Tall?120:game.Touch?235:129;
+            bool left=view.z<0?view.x>.5f:view.x<0;
+            bool outside=view.z<0||view.x<0||view.x>1;
+            float px=outside?(left?margin:w-margin):Clamp(view.x*w,margin,w-margin);
+            bool arena=A.TrialRunning||A.Ringing;
+            // Keep the tell out of the quest band and above Ada, including on a short touch screen.
+            float top=Tall?(arena?190:134):73;
+            if(!Tall&&arena&&px<399)top=112;
+            float py=outside?top:Clamp((1-view.y)*h-78,top,Max(top,h*.409f));
+            // The hart's antlers fill the centre. Use the vacant quest position for its tell.
+            if(!Tall&&!arena&&(Short||trackedFoe.Kind==Breed.Hart))
+            {
+                px=126;py=12;
+            }
+            else if(Short&&arena)
+            {
+                px=w*.5f;py=58;
+            }
+            if(opponent.ClassListContains("west")!=(outside&&left)||opponent.ClassListContains("east")!=(outside&&!left))
+                opponent.MarkDirtyRepaint();
+            opponent.EnableInClassList("west",outside&&left);
+            opponent.EnableInClassList("east",outside&&!left);
             opponent.style.translate=new Translate(Round(px-116),Round(py));
         }
         void RefreshWalking(float dt)
@@ -158,11 +184,16 @@ namespace Vetrisko.Play
             FollowFoe();
             Set(breathCount,RoundToInt(A.Stamina)+" / "+RoundToInt(A.StaminaMax));
             if(guide) Set(distance,RoundToInt(V.Dist(A.Pos,Aim()))+" m");
-            string next=manual!=Point.None?Valley.At(manual).Name(En):A.Objective(A.Focus);
+            string next=A.Ringing?A.Objective(Job.Signal):
+                manual!=Point.None?Valley.At(manual).Name(En):A.Objective(A.Focus);
             if(lastTask!=next){goalClock=6;lastTask=next;}
-            bool quiet=!A.Battling&&!A.TrialRunning;
-            Toggle(mission,A.TrialRunning||quiet&&game.ShowCompass&&goalClock>0);
-            Set(task,A.TrialRunning?A.Title(Job.Arena):manual==Point.None?A.Title(A.Focus):T("Bod na mape","Map pin"));
+            bool quiet=!A.Battling&&trackedFoe==null, arena=A.TrialRunning||A.Ringing;
+            Root.EnableInClassList("fight",!quiet);
+            mission.EnableInClassList("arena",arena);
+            Toggle(mission,arena||quiet&&game.ShowCompass&&goalClock>0);
+            Toggle(task,!arena||!game.Touch&&!Tall);
+            Set(task,A.TrialRunning?A.Title(Job.Arena):A.Ringing?A.Title(Job.Signal):
+                manual==Point.None?A.Title(A.Focus):T("Bod na mape","Map pin"));
             Set(objective,A.TrialRunning?A.Objective(Job.Arena):next);
             Set(locality,Valley.Area(A.Pos,En));
             Set(weapon,Name(A.Weapon)+(A.Skill>0?T("  ·  talent  +","  ·  skill  +")+A.Skill:""));
@@ -171,9 +202,10 @@ namespace Vetrisko.Play
             Toggle(keys,!game.Touch&&!Tall);
             Toggle(status,!game.Touch&&!Tall);
             var use=A.Nearest();
-            bool can=use.Available&&!A.TrialRunning;
+            bool can=use.Available&&!arena&&(quiet||use.Point==Point.None||!A.Guarded(use.Point));
             Toggle(reach,can);
-            if(can)talk.text=(game.Touch?"":Gamepad.current!=null?"A   ":"F   ")+use.Name(En);
+            if(can)talk.text=game.Touch?ActionLabel(use,Tall):
+                (Gamepad.current!=null?"A   ":"F   ")+use.Name(En);
             string message=game.Guides&&quiet&&!can?Hint():"";
             Toggle(tip,!string.IsNullOrEmpty(message));
             Set(tip,message);
@@ -182,6 +214,28 @@ namespace Vetrisko.Play
             if(game.Touch)TouchMeters();
         }
 
+        string ActionLabel(UseTarget use,bool compact)
+        {
+            if(use.Resource!=Item.Empty)return compact?T("Zobrať","Take"):T("Zobrať   ","Take   ")+use.Name(En);
+            var p=Valley.At(use.Point);
+            string label=p.Name(En);
+            if(p.IsPerson||p.Id==Point.Lock)
+            {
+                int name=label.IndexOf(' ');
+                return T("Osloviť","Talk to")+(compact?"\n":"   ")+(name<0?label:label.Substring(0,name));
+            }
+            if(p.IsLetter)return T("Čítať list","Read letter");
+            if(p.IsCache)return T("Otvoriť","Open");
+            if(p.IsCamp)return T("Tábor","Camp");
+            if(!compact)return label;
+            return p.Id switch {
+                Point.Spindle=>T("Hriadeľ","Spindle"),Point.Mill=>T("Mlyn","Mill"),
+                Point.Shaft=>T("Výťah","Lift"),Point.Tower=>T("Veža","Tower"),
+                Point.Wheel=>T("Koleso","Wheel"),Point.Goat=>T("Koza","Goat"),
+                Point.Beacon=>T("Zvon","Bell"),Point.Trial=>T("Aréna","Arena"),
+                _=>label
+            };
+        }
         string Hint()
         {
             if(game.Touch && A.Time<7)return T("Pohyb vľavo. Ťahom vedľa postavy otočíš kameru.",
@@ -197,7 +251,8 @@ namespace Vetrisko.Play
         {
             if(news==null||string.IsNullOrWhiteSpace(message))return;
             BrowserHints.Read(message);
-            if(messages.Count>=3){messages[0].label.RemoveFromHierarchy();messages.RemoveAt(0);}
+            int limit=Tall&&game.Touch&&A.Battling?1:Tall||game.Touch?2:3;
+            while(messages.Count>=limit){messages[0].label.RemoveFromHierarchy();messages.RemoveAt(0);}
             L word=Text(news,message,"small message "+(good?"mint":"coin"));
             messages.Add((word,Time.unscaledTime+3.1f));
         }
@@ -205,8 +260,20 @@ namespace Vetrisko.Play
         void Respond(Signal s)
         {
             if(s.Sound==Cue.Hurt)alertTime=.34f;
-            if(!string.IsNullOrEmpty(s.Text)) Notice(s.Text.Replace("◇",T("mincí","coins")),
-                s.Sound==Cue.Victory||s.Sound==Cue.Clear||s.Sound==Cue.Upgrade||s.Sound==Cue.Parry);
+            if(!string.IsNullOrEmpty(s.Text))
+            {
+                string message=s.Text.Replace("◇",T("mincí","coins"));
+                bool reward=s.Sound==Cue.Victory||s.Sound==Cue.Clear||s.Sound==Cue.Upgrade||
+                    s.Sound==Cue.Parry||s.Sound==Cue.Bell||s.Sound==Cue.Take;
+                // A reply rebuilds the book immediately. Present its receipts when Ada walks again.
+                if(game.Current==Panel.Dialogue||game.Current==Panel.Water||game.Current==Panel.Vane||
+                    game.Current==Panel.Chimes||game.Current==Panel.Rest)
+                {
+                    if(receipts.Count>=2)receipts.Dequeue();
+                    receipts.Enqueue((message,reward));
+                }
+                else Notice(message,reward);
+            }
             if(s.Amount<=0 || game.Current!=Panel.Walk||hits.Count>=9)return;
             if(s.Sound!=Cue.Hit&&s.Sound!=Cue.Heal&&s.Sound!=Cue.Hurt)return;
             L burst=Text(sparks,(s.Sound==Cue.Heal?"+":"−")+s.Amount,
@@ -223,7 +290,12 @@ namespace Vetrisko.Play
                 var m=messages[i];
                 float left=m.finish-Time.unscaledTime;
                 if(left<=0){m.label.RemoveFromHierarchy();messages.RemoveAt(i);continue;}
-                if(!game.Calm)m.label.style.opacity=Clamp01(left*3);
+                if(!game.Calm)
+                {
+                    m.label.style.opacity=Clamp01(left*3);
+                    float ease=Clamp01((left-2.86f)/.24f);
+                    m.label.style.translate=new Translate(29*ease*ease,0);
+                }
             }
             for(int i=hits.Count-1;i>=0;i--)
             {
@@ -232,8 +304,8 @@ namespace Vetrisko.Play
                 Vector3 v=game.World.Rig.Camera.WorldToViewportPoint(h.position);
                 Toggle(h.label,v.z>.1f);
                 if(v.z<=0)continue;
-                h.label.style.left=v.x*Root.layout.width-16;
-                h.label.style.top=(1-v.y)*Root.layout.height-(game.Calm?20:age*67);
+                h.label.style.left=Clamp(v.x*Root.layout.width-16,3,Root.layout.width-49);
+                h.label.style.top=Clamp((1-v.y)*Root.layout.height-(game.Calm?20:age*67),12,Root.layout.height-44);
                 if(!game.Calm)h.label.style.opacity=Clamp01((1-age)*3);
             }
         }

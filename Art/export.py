@@ -10,6 +10,12 @@ from forge import *
 from cast import actor, weapon, WARDROBE
 
 def selected(group):
+    if group in ('signal','all'):
+        from relay import waterworks, watchbell
+        yield waterworks()
+        yield watchbell()
+        if group=='signal':
+            yield actor('Pavol')
     if group in ('cast','all'):
         for name in WARDROBE:
             yield actor(name)
@@ -27,7 +33,7 @@ def selected(group):
 
 if __name__=='__main__':
     args=argparse.ArgumentParser()
-    args.add_argument('--group',choices=('cast','fauna','vale','hamlet','all'),default='all')
+    args.add_argument('--group',choices=('cast','fauna','vale','hamlet','signal','all'),default='all')
     args.add_argument('--output',type=Path,default=art.parent/'Assets'/'Vetrisko'/'Resources'/'Sculpture')
     opts=args.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
     for model in selected(opts.group):

@@ -55,7 +55,7 @@ def portrait(name,output,samples):
     area('Warm rim',(-.75,-.74,2.27),125,(1,.61,.23),1.0)
     lens=bpy.data.cameras.new('Paper frame')
     lens.type='ORTHO'
-    lens.ortho_scale=1.018 if name in ('Tono','Iva','Ada','Tea') else .885
+    lens.ortho_scale=1.018 if name in ('Tono','Iva','Ada','Tea','Pavol') else .885
     cam=bpy.data.objects.new('Blazon',lens)
     aim(cam,(-1.25 if name=='Ada' else 1.37,3.98,1.85))
     scene.camera=cam

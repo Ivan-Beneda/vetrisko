@@ -168,6 +168,39 @@ namespace Vetrisko.Checks
                 yield return Shot("pause",()=>book.ShowPause(),false,"resume","save","cover");
                 Click("save");
                 Assert.That(story.Page(0).Journey.Weapon,Is.EqualTo(Item.Pike));
+                foreach(var foe in a.Foes)if(foe.Source.Guard==Point.Tower)foe.Hp=0;
+                a.Mark(Point.Lock).Mark(Point.Farewell);
+                Meet(Point.Tower);Click("choice-March");
+                yield return Shot("postcard",()=>story.Open(Panel.Finale),false,"epilogue","sheet-heading");
+                Click("epilogue");
+                Assert.That(a.Begun(Job.Signal));
+                Meet(Point.Wheel);Click("choice-Solve");
+                yield return Shot("water",()=>story.Open(Panel.Water),false,"press-0","press-1","press-2","hint-water");
+                Click("press-0");
+                yield return Shot("source",()=>story.Open(Panel.Water),false,"press-0","pour-tip");
+                Click("press-1");Assert.That(a.Volume(1),Is.EqualTo(5));
+                Click("undo");Assert.That(a.Volume(0),Is.EqualTo(8));
+                Click("hint-water");Assert.That(rootVisualElement.Q<Label>("pour-tip").text,Does.Contain("1"));
+                foreach(int i in new[]{0,1,1,2,2,0,1,2,0,1,1,2,2,0})Click("press-"+i);
+                Assert.That(a.Marked(Point.Wheel));
+                Meet(Point.Beacon);Click("choice-Ring");
+                yield return Shot("bell",()=>book.ShowWorld(),true,"objective","bearing");
+                Assert.That(a.Ringing);
+                for(int i=0;i<2;i++)
+                {
+                    a.Reposition(a.Plate(i));
+                    for(int step=0;step<60;step++)a.Tick(1f/30,default);
+                }
+                foreach(var foe in a.Foes)if(foe.Wave==4)foe.Hp=0;
+                a.Tick(1f/30,default);Assert.That(a.Marked(Point.Beacon));
+                Meet(Point.Father);
+                yield return Shot("father",()=>story.Open(Panel.Dialogue),false,"speaker","words","choice-Reunion");
+                Click("choice-Reunion");Click("choice-Leave");
+                book.ShowInventory();Frames();Click("slot-Chime");
+                yield return Shot("keepsake",()=>{book.ShowInventory();Frames();Click("slot-Chime");},false,"item-name","slot-Chime");
+                Assert.That(rootVisualElement.Q<Label>("item-name").text,Does.Contain(Catalogue.Find(Item.Chime).En));
+                Click("slot-Chime");Click("use-item");
+                Assert.That(a.Charm,Is.EqualTo(Item.Chime));
                 Debug.Log("[UI check] session "+folder);
             }
             finally

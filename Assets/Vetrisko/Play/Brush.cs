@@ -115,7 +115,7 @@ namespace Vetrisko.Play
         readonly List<Mesh> custom=new List<Mesh>();
         readonly Dictionary<string,Mesh> reusable=new Dictionary<string,Mesh>();
         readonly List<Material> paint=new List<Material>();
-        public readonly Material Wood,Leaf,Timber,White,Line,Green,Rust,Ice,Light,Shadow,Spray,River,Marker,Faded,Rock;
+        public readonly Material Wood,Leaf,Timber,White,Relief,Glaze,Arch,Line,Green,Rust,Ice,Light,Shadow,Spray,River,Marker,Faded,Rock;
         public Atelier()
         {
             Wood=Make(0xffffff);
@@ -124,7 +124,10 @@ namespace Vetrisko.Play
             Timber=Make(0xffffff,0,.112f);
             Timber.SetFloat("_Cut",-2);
             Rock.SetFloat("_Cut",-1);
+            Arch=Make(0xffffff);Arch.SetFloat("_Cut",-1.42f);
             White=Make(0xffbeb1,.9f);
+            Relief=Make(0xffffff);Relief.SetFloat("_Cut",-.5f);
+            Glaze=Make(0xffc7aa,.85f);Glaze.SetFloat("_Cut",-.5f);
             Light=Make(0xffffff,1);
             Green=Make(0x66e8a4,1);
             Line=Make(0xffdc7d,1);

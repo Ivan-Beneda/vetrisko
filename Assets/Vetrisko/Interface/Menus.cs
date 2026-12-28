@@ -38,19 +38,19 @@ namespace Vetrisko.Play
             PrintSymbol(line,game.Current switch {
                 Panel.Bag=>"Pack",Panel.Map=>"Map",Panel.Talents=>"Feather",Panel.Trade=>"Amber",
                 Panel.Rest=>"Camp",Panel.Slots=>"Save",Panel.Forge=>"Cog",Panel.Guide=>"Compass",
-                Panel.Vane=>"Wind",Panel.Chimes=>"Key",Panel.Options=>"Cog",Panel.Pause=>"Rest",
+                Panel.Vane=>"Wind",Panel.Chimes=>"Key",Panel.Water=>"Chime",Panel.Options=>"Cog",Panel.Pause=>"Rest",
                 _=>"Journal"
             },"chapter");
             Text(line,title,"heading expand","sheet-heading");
             if(game.Playing&&!Tall && tabs)Text(line,$"{A.Coins} "+T("mincí  ","coins  "),"coin");
-            Button(line,T("Späť","Back"),Back,"small","return");
+            if(game.Current!=Panel.Finale)Button(line,T("Späť","Back"),Back,"small","return");
             if(tabs)
             {
                 var bar=Node(window,"line wrap","book-tabs");
                 void Tab(Panel target,string title,string key)
                 {
                     bool here=game.Current==target;
-                    Button(bar,Tall?title:title+"   "+key,()=>game.Open(target),
+                    Button(bar,Tall||game.Touch?title:title+"   "+key,()=>game.Open(target),
                         "expand small "+(here?"selected":""),"tab-"+target);
                 }
                 Tab(Panel.Bag,T("Batoh","Pack"),"I");

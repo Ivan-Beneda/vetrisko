@@ -135,6 +135,15 @@ namespace Vetrisko.Play
             Body.Angle("Braid",6*breath,4*breath);
         }
 
+        public void Speak(float t,bool calm)
+        {
+            if(calm)return;
+            float beat=Sin(t*2.7f), hand=SmoothStep(0,1,Clamp01(.17f+.78f*Sin(t*1.78f)));
+            Body.Angle("Head",4*beat+2*Sin(t*6.86f),5*Sin(t+.7f));
+            Body.Angle("ArmR",-7-hand*25,11*hand,7+14*hand);
+            Body.Angle("WristR",-21-hand*29,12*beat);
+        }
+
         public void Hero(Adventure state,Material blink,float dt,float t)
         {
             var item=Weapons[state.Weapon];

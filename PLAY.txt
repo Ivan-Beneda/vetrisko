@@ -1,5 +1,5 @@
 VETRISKO   /   KAM SA STRATIL VIETOR
-Windows x64   ·   Slovenčina a angličtina   ·   1.0.0
+Windows x64   ·   Slovenčina a angličtina   ·   1.1.0
 
 Rozbaľ celý archív a otvor Vetrisko.exe. Vytvor si cestu na jednej z troch strán.
 Zájdi s Adou za mlynárkou Milou do Hája. Zastavil sa mlyn a otec sa nevrátil.
@@ -16,7 +16,14 @@ Pravým tlačidlom a ťahom otáčaš kameru. Ľavým útočíš.
 V nastaveniach sa dá zväčšiť písmo, upokojiť kameru, zapnúť dotykové
 ovládanie či znížiť množstvo detailov. V režime Príbeh dostane Ada menšie
 zásahy. V bezpečí ulož postup cez pauzu. Každá cesta má aj zálohu.
-Výber na veži sa uloží, potom sa môžeš vrátiť a dokončiť ďalšie úlohy.
+Výber na veži sa uloží. Text posúvaš cez Page Up a Page Down.
+
+Po rozhodnutí vo veži sa otvorí Otcov signál. Na južnom brehu plesa
+nájdi vodné koleso. Klávesmi 1 až 3 vyber nádobu s vodou a potom cieľ.
+4 vráti posledné preliatie, 5 začne odznova a 6 napovie ďalší krok.
+Pri zvone stoj na zlatej platni. Keď uskočíš, jej náboj sa zachová.
+Na oboch platniach musí zaznieť zvon. V boji zostaň v obvode značiek.
+Po výprave nájdeš v batohu nový prívesok. Rozhodnutie vo veži ostáva.
 
 VETRISKO   /   WHERE THE WIND WENT
 
@@ -35,11 +42,21 @@ Right-drag to turn the camera. Left click to attack. In settings you can
 enlarge text, reduce camera motion, switch on touch controls or reduce
 scenery detail. In Story mode Ada takes less damage. Save from the pause
 menu while safe. Each journey has its own backup. Your decision in the
-tower stands, but you can revisit the valley to finish the other jobs.
+tower stands. Use Page Up and Page Down to scroll the text.
+
+After the tower, follow Father’s signal to the water wheel on the south
+shore of the lake. Press 1 to 3 to choose a source vessel, then a target.
+4 undoes one pour, 5 resets the lock and 6 suggests the next step.
+Stand on the golden plate at the watch bell. You can step away to dodge
+without losing its charge. Sound both plates and defeat the sentries
+inside the marked boundary. Look in your pack for a new charm.
 
 Pozície ostávajú v zariadení. Windows a web používajú vlastné samostatné
 úložiská. Hra nevyžaduje prihlásenie.
 Progress stays on this device. The Windows and browser editions save
 separately. No account is needed.
+
+Hra načíta pozície z 1.0.0. Nový zápis potrebuje 1.1.0.
+Version 1.1.0 loads saves from 1.0.0. New saves require 1.1.0.
 
 Zdroje a licencie / Credits and licences    CREDITS.md

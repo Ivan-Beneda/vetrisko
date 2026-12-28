@@ -19,7 +19,7 @@ namespace Vetrisko
     {
         internal readonly bool[] flags=new bool[Valley.Places.Length];
         internal readonly float[] herbs=new float[Valley.Herbs.Length], rocks=new float[Valley.Ores.Length];
-        internal readonly int[] jobs=new int[8];
+        internal readonly int[] jobs=new int[(int)Job.Signal+1];
         public bool Marked(Point point) => flags[(int)point];
         public bool Begun(Job job) => job==Job.Valley||jobs[(int)job]>0;
         public bool Done(Job job) => jobs[(int)job]==2;
@@ -61,6 +61,9 @@ namespace Vetrisko
         public bool Visible(Point id)
         {
             Place pl=Valley.At(id);
+            if(id==Point.Wheel) return Ending!=Route.None;
+            if(id==Point.Beacon) return Marked(Point.Wheel)&&!Marked(Point.Beacon);
+            if(id==Point.Father) return Marked(Point.Beacon);
             if(id==Point.Farewell) return !Guarded(Point.Tower);
             if(pl.IsCache||pl.IsLetter||id==Point.Spindle||id==Point.Goat) return !Marked(id);
             if(id==Point.Courier) return !Marked(id);
@@ -172,6 +175,11 @@ namespace Vetrisko
             if(!Near(id)||Guarded(id)||Marked(id)||Puzzle!=Sequence.None) return false;
             if(id==Point.Mill && Count(Item.Shaft)==1) Puzzle=Sequence.Vanes;
             else if(id==Point.Bells) Puzzle=Sequence.Bells;
+            else if(id==Point.Wheel&&Begun(Job.Signal)&&!Battling)
+            {
+                Puzzle=Sequence.Water;
+                ResetWater();
+            }
             else return false;
             Vanes[0]=3; Vanes[1]=0; Vanes[2]=1;
             Progress=Misses=0;
@@ -181,6 +189,7 @@ namespace Vetrisko
         public bool InputSymbol(int symbol)
         {
             if(Puzzle==Sequence.None || symbol<0||symbol>3) return false;
+            if(Puzzle==Sequence.Water) return Pour(symbol);
             Point point=Puzzle==Sequence.Vanes?Point.Mill:Point.Bells;
             if(!Near(point)||Marked(point)) return false;
             if(Puzzle==Sequence.Vanes)
@@ -272,6 +281,7 @@ namespace Vetrisko
                     GoatPos=next;
                 }
             }
+            if(Ringing) { AdvanceSignal(dt); return; }
             if(!TrialRunning) return;
             if(V.Dist(Pos,Valley.At(Point.Trial).Pos)>13.75f) { EndTrial(false); return; }
             TrialTime+=dt;

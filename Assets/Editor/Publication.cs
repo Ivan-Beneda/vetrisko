@@ -23,10 +23,37 @@ namespace Vetrisko.Editor
         }
 
         [MenuItem("Vetrisko/Build Windows player")]
-        public static void Desktop() => Run(BuildTarget.StandaloneWindows64, "Builds/Windows/Vetrisko.exe");
+        public static void Desktop()
+        {
+            // Roslyn puts an absolute CodeView path in the Mono assembly even if the
+            // symbols stay behind. Map that path only during the release build.
+            var platform = NamedBuildTarget.Standalone;
+            var saved = PlayerSettings.GetAdditionalCompilerArguments(platform) ?? Array.Empty<string>();
+            var release = new string[saved.Length+1];
+            Array.Copy(saved,release,saved.Length);
+            var project = Path.GetFullPath(".").Replace(",",",,").Replace("=","==");
+            release[saved.Length] = "-pathmap:\"" + project + "=/_/vetrisko\"";
+            try
+            {
+                PlayerSettings.SetAdditionalCompilerArguments(platform,release);
+                Run(BuildTarget.StandaloneWindows64, "Builds/Windows/Vetrisko.exe");
+            }
+            finally
+            {
+                PlayerSettings.SetAdditionalCompilerArguments(platform,saved);
+            }
+        }
 
         static void Run(BuildTarget target, string path)
         {
+            var args=Environment.GetCommandLineArgs();
+            int output=Array.IndexOf(args,"-buildOutput");
+            if(output>=0)
+            {
+                if(output+1>=args.Length||string.IsNullOrWhiteSpace(args[output+1]))
+                    throw new BuildFailedException("Expected a build location.");
+                path=args[output+1];
+            }
             if (EditorUserBuildSettings.activeBuildTarget != target)
                 throw new BuildFailedException("Switch the active platform to " + target + " before exporting.");
             if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(Scene) || !File.Exists(Scene))

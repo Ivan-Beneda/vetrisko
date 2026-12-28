@@ -82,8 +82,8 @@ namespace Vetrisko.Play
             width=Screen.width;height=Screen.height;
             if(width<1||height<1)return;
             bool vertical=width<height*.9f;
-            float w=vertical?414:game.Touch?868:1170;
-            float h=vertical?660:game.Touch?455:685;
+            float w=vertical?414:game.Touch?754:1170;
+            float h=vertical?638:game.Touch?421:685;
             settings.scale=Clamp(Min(width/w,height/h),.47f,3.8f);
         }
 
@@ -172,6 +172,7 @@ namespace Vetrisko.Play
             revision++;
             bool walk=panel==Panel.Walk;
             Toggle(hud,walk);Toggle(desk,!walk);
+            dialogueArea=null;
             desk.Clear();desk.ClearClassList();desk.AddToClassList("layer");
             if(walk)desk.AddToClassList("off");
             first=null;primary=null;reader=null;
@@ -195,6 +196,7 @@ namespace Vetrisko.Play
                 case Panel.Walk: WalkPanel();break;
                 case Panel.Dialogue: Conversation();break;
                 case Panel.Rest: Rest();break;
+                case Panel.Water: WaterLock();break;
                 case Panel.Chimes: case Panel.Vane: Engine(panel==Panel.Vane);break;
                 case Panel.Journal: Logbook(last!=panel);break;
                 case Panel.Map: Map(last!=panel);break;
@@ -209,6 +211,7 @@ namespace Vetrisko.Play
             {
                 spokenPage=panel switch {
                     Panel.Cover=>"Vetrisko",
+                    Panel.Water=>WaterPrompt(),
                     Panel.Dialogue=>(desk.Q<L>("speaker")?.text??"")+"  "+(desk.Q<L>("words")?.text??""),
                     _=>desk.Q<L>("sheet-heading")?.text??""
                 };
@@ -244,6 +247,12 @@ namespace Vetrisko.Play
             if(Root==null)return;
             if(game.Current==Panel.Walk)RefreshWalking(dt);
             else if(game.Current==Panel.Cover)TurnSails(dt);
+            else if(game.Current==Panel.Water)WaterFlow(dt);
+            else if(game.Current==Panel.Dialogue&&dialogueArea!=null)
+            {
+                float room=(dialogueArea.worldBound.yMin-Root.worldBound.yMin)/Root.worldBound.height;
+                if(room>.12f&&room<1)game.World.Rig.Headroom=room;
+            }
             ReadNews(dt);
             bool sign=game.Ink>0 && (game.Current==Panel.Walk||game.Current==Panel.Pause);
             Toggle(ink,sign);
@@ -266,6 +275,13 @@ namespace Vetrisko.Play
             { Back();return true; }
             if(k!=null)
             {
+                if(reader!=null&&(k.pageUpKey.wasPressedThisFrame||k.pageDownKey.wasPressedThisFrame))
+                {
+                    var scroll=(Root.panel?.focusController?.focusedElement as E)?.GetFirstAncestorOfType<ScrollView>()??reader;
+                    float step=Max(60,scroll.contentViewport.layout.height-48);
+                    scroll.scrollOffset+=new Vector2(0,k.pageDownKey.wasPressedThisFrame?step:-step);
+                    return true;
+                }
                 for(int n=0;n<9;n++)if(choices[n]!=null&&k[(Key)((int)Key.Digit1+n)].wasPressedThisFrame)
                 { choices[n]();return true; }
                 if(Notepad(game.Current))

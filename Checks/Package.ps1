@@ -3,7 +3,7 @@ param([string] $Archive, [string] $Player, [switch] $Smoke)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if (!$Player) { $Player = Join-Path $root 'Builds/Windows' }
-if (!$Archive) { $Archive = Join-Path $root 'Builds/Vetrisko-Windows-1.0.0.zip' }
+if (!$Archive) { $Archive = Join-Path $root 'Builds/Vetrisko-Windows-1.1.0.zip' }
 $path = [IO.Path]::GetFullPath($Archive)
 $sum = $path + '.sha256'
 if ((Test-Path -LiteralPath $path) -or (Test-Path -LiteralPath $sum)) { throw 'Choose a new package name.' }
@@ -31,8 +31,8 @@ try {
     foreach ($record in $reader.ReadDebugDirectory()) {
         if ($record.Type -ne 'CodeView') { continue }
         $where = $reader.ReadCodeViewDebugDirectoryData($record).Path
-        if ($where -match '(?i)[a-z]:[\\/]users[\\/]|^/(home|Users)/') {
-            throw 'The assembly still contains a local account path. Rebuild under a neutral directory.'
+        if ($where -match '(?i)^[a-z]:[\\/]|^[\\/]{2}|^/(home|Users)/') {
+            throw 'The game assembly still has an absolute system path. Use the Windows release exporter.'
         }
     }
 } finally { $reader.Dispose() }

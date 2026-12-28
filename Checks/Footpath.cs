@@ -19,11 +19,12 @@ internal sealed class Footpath
     public static void Check()
     {
         foreach(int hz in new[]{15,30,60})
-        foreach(bool quick in new[]{true,false})
+        foreach(Route route in new[]{Route.March,Route.Hearth,Route.Free})
+        foreach(bool story in new[]{true,false})
         {
-            var walk=new Footpath(hz==30,!quick,hz);
-            walk.Finish(quick);
-            Console.WriteLine($"Walk {hz}Hz {walk.play.Ending}, {walk.actions} actions, {walk.travelled:0} m, "+
+            var walk=new Footpath(hz==30,story,hz);
+            walk.Finish(route);
+            Console.WriteLine($"Walk {hz}Hz {walk.play.Ending}, story={story}, {walk.actions} actions, {walk.travelled:0} m, "+
                 $"{walk.play.Time:0.0}s active, {walk.play.Kills} foes, {walk.counters} parries, {walk.play.Deaths} falls");
         }
     }
@@ -43,14 +44,18 @@ internal sealed class Footpath
         Require(play.Deaths==0 && play.Time<1300 && actions<110000,"walk budget");
     }
 
-    void Finish(bool quick)
+    void Finish(Route outcome)
     {
         var route=new Trip(play);
-        foreach(var request in route.Walk(quick))
+        foreach(var request in route.Walk(outcome!=Route.Free,outcome))
         {
             switch(request.Kind)
             {
                 case ActionKind.Step: Tick(request.Input);continue;
+                case ActionKind.Epilogue:
+                    Require(play.Ending==outcome && play.Focus==Job.Signal,"new signal");
+                    Recovery.RoundTrip(play);
+                    break;
                 case ActionKind.Camp:Require(play.Light(request.Site),"waystone "+request.Site);break;
                 case ActionKind.Learn:Require(play.Learn((Talent)request.Value),"learn");break;
                 case ActionKind.Wear:Require(play.Equip((Item)request.Value),"gear");break;
@@ -62,6 +67,7 @@ internal sealed class Footpath
                 default:throw new InvalidOperationException("request");
             }
         }
-        Require(play.Ending==(quick?Route.March:Route.Free),"epilogue");
+        Require(play.Ending==outcome&&play.Done(Job.Signal)&&play.Charm==Item.Chime,"reunion");
+        Recovery.RoundTrip(play);
     }
 }

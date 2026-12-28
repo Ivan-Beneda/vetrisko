@@ -103,8 +103,10 @@ namespace Vetrisko.Play
             {
                 bool weapon=g.Type==Gear.Weapon;
                 int diff=g.Power-Catalogue.Find(weapon?A.Weapon:A.Armour).Power;
-                Text(right,(weapon?T("Útok  ","Attack  "):T("Obrana  ","Defence  "))+g.Power+
-                    (diff==0?"":(diff>0?"   +":"   ")+diff),"prose "+(diff>=0?"mint":"rust"));
+                int now=weapon?A.Attack:A.Defence;
+                string result=diff==0?now.ToString():now+T("  na  ","  to  ")+(now+diff)+"  ("+(diff>0?"+":"")+diff+")";
+                Text(right,(weapon?T("Útok  ","Attack  "):T("Obrana  ","Defence  "))+result,
+                    "prose "+(diff>=0?"mint":"rust"),"comparison");
             }
             Text(right,T("V batohu  ","In the pack  ")+A.Count(id),"small dim");
         }
@@ -147,7 +149,10 @@ namespace Vetrisko.Play
             {
                 var socket=Button(belt,"",()=>
                 {
-                    if(Catalogue.Find(selected).Type==type)A.Equip(selected);
+                    if(Catalogue.Find(selected).Type==type)
+                    {
+                        if(A.Equip(selected))game.Bookmark();
+                    }
                     else if(id!=Item.Empty)selected=id;
                     Again("slot-"+selected);
                 },"socket","socket-"+type);
@@ -241,7 +246,8 @@ namespace Vetrisko.Play
                     Again("material-"+id);
                 },"socket "+(have&&on?"aimed":""),"material-"+id);
                 Icon(cell,id);
-                Text(cell,Name(id)+"  "+A.Count(id)+"/"+count,"prose center small "+(have?on?"mint":"":"rust"));
+                string tally=T("Máš ","Have ")+A.Count(id)+T("  ·  Treba ","  ·  Need ")+count;
+                Text(cell,Name(id)+"\n"+tally,"prose center small "+(have?on?"mint":"":"rust"));
                 targets.Add((cell,id,Gear.None));
             }
             Ingredient(r.A,r.CountA,ingredientA);
@@ -256,7 +262,8 @@ namespace Vetrisko.Play
                 Again("make");
             },"main","make",possible);
             if(!possible)Text(right,!A.CanAdd(r.Product)?T("Ďalší kus už neunesieš.","No room for another."):
-                T("Ešte potrebuješ suroviny alebo mince.","Gather the missing supplies or coins."),"prose small dim");
+                A.Coins<r.Fee?T("Chýbajú mince.","Not enough coins."):
+                T("Chýbajú suroviny.","Missing ingredients."),"prose small dim");
         }
 
         sealed class ItemMotion : PointerManipulator

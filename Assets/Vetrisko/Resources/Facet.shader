@@ -83,7 +83,20 @@ Shader "Vetrisko/Facet"
                     float3 rayToActor=_VetriskoFocus.xyz-_WorldSpaceCameraPos;
                     float t=dot(i.pos-_WorldSpaceCameraPos,rayToActor)/max(dot(rayToActor,rayToActor),.001);
                     float d=distance(i.pos,_WorldSpaceCameraPos+t*rayToActor);
-                    if(t<.985 && t>0 && d<1.6) cut=saturate((1.6-d)*1.76);
+                    // A charging enemy keeps an outer silhouette while the hero remains readable.
+                    if(cut>-.75)
+                    {
+                        if(t<.93 && t>0 && d<1.65)
+                            cut=smoothstep(.03,.24,.93-t)*smoothstep(0,.68,1.65-d);
+                    }
+                    else if(cut<-1.25)
+                    {
+                        // Let the arch fall away close to the camera during the plate fight.
+                        float close=1-smoothstep(2.4,4.7,length(i.pos-_WorldSpaceCameraPos));
+                        float lane=saturate((3.42-d)*1.18)*saturate((1.025-t)*12.8);
+                        cut=max(close,lane);
+                    }
+                    else if(t<.985 && t>0 && d<1.6) cut=saturate((1.6-d)*1.76);
                 }
                 if(cut>0.001)
                 {

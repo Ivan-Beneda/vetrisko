@@ -56,6 +56,8 @@ namespace Vetrisko.Play
             puff.Gravity=gravity;puff.Spin=spin;puff.Life=time;puff.Age=0;
             puff.Step(0);
         }
+        public void Visible(bool value)
+        { if(root.gameObject.activeSelf!=value)root.gameObject.SetActive(value); }
         public void Clear()
         {
             foreach(var p in pool) if(p!=null)p.Node.gameObject.SetActive(false);
@@ -100,7 +102,22 @@ namespace Vetrisko.Play
                 case Cue.Hurt: Pop(hit,9,art.Rust);break;
                 case Cue.Rush:
                     Toss(crest,art.Light,floor,Vector3.up*.477f,.25f,1.484f,.227f,31,0,yaw);break;
-                case Cue.Block: case Cue.Parry:
+                case Cue.Parry:
+                    var point=hit+Ground.Flat(face)*.72f;
+                    Toss(crest,art.Line,point,Vector3.up*.34f,.23f,1.68f,.41f,0,0,yaw,90);
+                    Toss(ring,art.Ice,point,Vector3.up*.29f,.19f,.89f,.21f,0,0,yaw,90);
+                    for(int i=-3;i<=3;i++)
+                    {
+                        Vector3 spray=Brush.Circle((yaw+i*18)*Deg2Rad)*4.8f+Vector3.up*Pick(.71f,4);
+                        Toss(glint,art.Line,point,spray,.45f,.01f,.412f,132,5,yaw,66);
+                    }
+                    break;
+                case Cue.Bell:
+                    for(int i=0;i<3;i++)
+                        Toss(crest,art.Line,floor+Vector3.up*(i*.26f),Vector3.up*.53f,
+                            .34f+i*.182f,2.1f+i*.45f,.84f-i*.11f,88);
+                    break;
+                case Cue.Block:
                     Toss(ring,art.Light,hit+Ground.Flat(face)*.7f,Vector3.up*.314f,.175f,1.831f,.273f,0,0,yaw,90);
                     Pop(hit,10,art.Ice);break;
                 case Cue.Warp:case Cue.Defeat:

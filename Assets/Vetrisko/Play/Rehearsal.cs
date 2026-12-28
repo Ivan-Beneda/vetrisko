@@ -234,14 +234,24 @@ namespace Vetrisko.Play
             for(int i=0;i<4;i++)yield return null;
             Expect(Current==Panel.Walk&&Page(0).Journey!=null,"start");
             Debug.Log("VETRISKO PLAYER entered the valley");
-            Snap("valley",114);
+            Snap("valley",74);
             bool sign=false,gear=false,forest=false,hart=false,duel=false,notes=false,moon=false;
-            bool stick=false,spindle=false,slope=false,goat=false;
+            bool stick=false,spindle=false,slope=false,goat=false,wheel=false,altar=false,bell=false,nearHart=false,second=false;
             var guide=new Trip(State);
             int next=0;
             var route=IsRun("-vetrisko-home")?Route.Hearth:quickCheck?Route.March:Route.Free;
             foreach(var ask in guide.Walk(quickCheck,route))
             {
+                if(ask.Kind==ActionKind.Epilogue)
+                {
+                    Expect(next>0&&Current==Panel.Finale&&State.Ending==route,"finale");
+                    for(int i=0;i<7;i++)yield return null;
+                    Snap("ending");
+                    yield return null;
+                    Click("epilogue");yield return null;
+                    Expect(Current==Panel.Walk&&State.Begun(Job.Signal),"epilogue");
+                    continue;
+                }
                 if(ask.Kind==ActionKind.Ferry)
                 {
                     Expect(Current==Panel.Rest,"waystone");
@@ -254,7 +264,7 @@ namespace Vetrisko.Play
                 if(Current==Panel.Dialogue){Click("choice-Leave");yield return null;}
                 if(ask.Kind==ActionKind.Symbol)
                 {
-                    Expect(Current==Panel.Vane||Current==Panel.Chimes,"puzzle");
+                    Expect(Current==Panel.Vane||Current==Panel.Chimes||Current==Panel.Water,"puzzle");
                     Click("press-"+ask.Value);
                     for(int i=0;i<Hold(13);i++)yield return null;
                     continue;
@@ -274,6 +284,7 @@ namespace Vetrisko.Play
                         Click("slot-"+(Item)ask.Value);yield return null;
                         Click("use-item");
                         for(int i=0;i<6;i++)yield return null;
+                        if((Item)ask.Value==Item.Chime){Snap("keepsake");yield return null;}
                         if(!gear)
                         {
                             gear=true;Snap("equipment",50);
@@ -299,13 +310,29 @@ namespace Vetrisko.Play
                         if(pos.x< -61&&!slope)
                         {Snap("quarry",97);slope=true;}
                         if(!goat&&State.Following&&pos.x<82)
-                        {Snap("flock",97);goat=true;}
+                        {Snap("flock",154);goat=true;}
                         if(!forest&&pos.z>17&&pos.x>50)
                         {Snap("forest",76);forest=true;}
                         if(pos.z>47&&Abs(pos.x)<4.4f&&!moon)
                         {Snap("crossing",84);moon=true;}
-                        if(!hart&&pos.z>78&&State.Battling)
-                        {Snap("antlers",141);hart=true;}
+                        if(pos.z>78&&State.Battling&&!nearHart&&State.Ending==Route.None)
+                        {
+                            foreach(var enemy in State.Foes)if(enemy.Kind==Breed.Hart&&enemy.Alive&&enemy.Alert)
+                            {
+                                if(!hart){Snap("antlers",151);hart=true;}
+                                else if((enemy.Pos-State.Pos).Sq<12)
+                                {Snap("charge");nearHart=true;}
+                                break;
+                            }
+                        }
+                        if(State.Ending!=Route.None&&!wheel&&pos.z< -43&&pos.x>69)
+                        {Snap("wheel",70);wheel=true;}
+                        if(State.Marked(Point.Wheel)&&!altar&&pos.z>78&&pos.x>5)
+                        {Snap("watch",64);altar=true;}
+                        if(!bell&&State.Ringing&&State.OnPlate&&State.Charge>.26f)
+                        {Snap("resonance",113);bell=true;}
+                        if(State.Ringing&&!second&&State.Pulses==1&&State.Charge>.26f)
+                        {Snap("second");second=true;}
                         if(checkedSteps%9==0||film||printing)yield return null;
                         break;
                     case ActionKind.Cache:
@@ -324,11 +351,28 @@ namespace Vetrisko.Play
                         for(int i=0;i<6;i++)yield return null;
                         if(ask.Site==Point.Home&&ask.Value==(int)Choice.Begin)
                         {
-                            Snap("mila",67);
-                            for(int j=0;j<Hold(70);j++)yield return null;
+                            Snap("mila",86);
+                            for(int j=0;j<Hold(90);j++)yield return null;
+                        }
+                        if(ask.Site==Point.Father){Snap("father");yield return null;}
+                        if(ask.Site==Point.Wheel)
+                        {
+                            Snap("sluice");
+                            for(int j=0;j<Hold(54);j++)yield return null;
                         }
                         Click("choice-"+(Choice)ask.Value);
                         for(int i=0;i<6;i++)yield return null;
+                        if(ask.Site==Point.Wheel)
+                        {
+                            Expect(Current==Panel.Water,"water lock");
+                            Snap("vessels",109);
+                            for(int j=0;j<Hold(20);j++)yield return null;
+                        }
+                        if(ask.Site==Point.Father)
+                        {
+                            Expect(Current==Panel.Dialogue&&State.Done(Job.Signal),"response");
+                            Snap("afterword");yield return null;
+                        }
                         if(ask.Site==Point.Mill)
                         {Snap("mill",51);spindle=true;for(int j=0;j<Hold(20);j++)yield return null;}
                         if(ask.Site==Point.Bells)
@@ -348,19 +392,15 @@ namespace Vetrisko.Play
                 }
                 next++;
             }
-            Expect(next>0&&Current==Panel.Finale&&State.Ending==route,"finale");
-            for(int i=0;i<7;i++)yield return null;
-            Snap("ending");
-            yield return null;
-            Click("epilogue");yield return null;
-            Expect(Current==Panel.Walk,"epilogue");
+            Expect(State.Ending==route&&State.Done(Job.Signal)&&State.Charm==Item.Chime&&Current==Panel.Walk,"reunion");
             Book.ShowPause();for(int i=0;i<5;i++)yield return null;
             Click("save");yield return null;
-            Expect(Page(0).Journey?.Ending==State.Ending,"offline save");
+            var saved=Page(0).Journey;
+            Expect(saved?.Ending==State.Ending&&saved.Done(Job.Signal)&&saved.Charm==Item.Chime,"offline save");
             Click("cover");yield return null;
             Expect(Current==Panel.Cover,"return to main menu");
             Click("continue");for(int i=0;i<6;i++)yield return null;
-            Expect(State.Ending==route&&Current==Panel.Walk,"load");
+            Expect(State.Ending==route&&Current==Panel.Walk&&State.Done(Job.Signal)&&State.Charm==Item.Chime,"load");
             Snap("homecoming");yield return null;yield return null;
             Expect(frame>0&&shot==null,"presented frames");
         }

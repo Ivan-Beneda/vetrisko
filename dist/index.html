@@ -16,6 +16,8 @@
       .embedded #app { aspect-ratio: 2 / 3; min-height: 530px }
     }
     @media (display-mode: fullscreen) { .embedded #app { height: 100dvh; min-height: 0; max-height: none } }
+    /* The embedding page owns the iframe dimensions, including orientation and fullscreen. */
+    .host-fit #app { width: 100%; min-width: 0; height: 100vh; height: 100dvh; min-height: 0; max-height: none; aspect-ratio: auto }
     #valley { display: block; position: absolute; inset: 0; width: 100%; height: 100%;
       touch-action: none; user-select: none; -webkit-user-select: none; outline: 0 }
     #valley:focus-visible { outline: 2px solid #ffe5a0; outline-offset: -2px }
@@ -119,18 +121,28 @@
       const sk = params.get("lang") !== 'en';
       document.documentElement.lang = sk ? 'sk' : 'en';
       const embedded = window !== window.parent;
-      document.body.classList.toggle('embedded', embedded);
+      const hostFit = embedded && params.get('fit') === 'host';
+      const reportHeight = embedded && !hostFit;
+      document.body.classList.toggle('embedded', reportHeight);
+      document.body.classList.toggle('host-fit', hostFit);
       const describe = (local, translated) => sk ? local : translated;
       const help = $('#controls');
-      help.dataset.sk = 'Enter potvrdí výber. WASD ovláda Adu, šípky otáčajú kameru, F znamená rozhovor a Z útok. I otvorí výbavu, J denník, M mapu, P pauzu a F1 nápovedu. Na dotykovej obrazovke potiahni vľavo pre pohyb a vpravo pre rozhľad.';
-      help.dataset.en = 'Enter confirms. Move Ada with WASD, turn the camera with the arrows, press F to talk or Z to attack. I opens equipment, J the journal, M the map, P pauses, F1 opens help. On touchscreens drag left to move or right to look.';
+      help.dataset.sk = 'Enter potvrdí výber. WASD ovláda Adu, šípky otáčajú kameru, F znamená rozhovor a Z útok. I otvorí výbavu, J denník, M mapu, P pauzu a F1 nápovedu. Page Up a Page Down posúvajú text. Na dotykovej obrazovke potiahni vľavo pre pohyb a vpravo pre rozhľad.';
+      help.dataset.en = 'Enter confirms. Move Ada with WASD, turn the camera with the arrows, press F to talk or Z to attack. I opens equipment, J the journal, M the map, P pauses, F1 opens help. Page Up and Page Down scroll the text. On touchscreens drag left to move or right to look.';
       help.textContent = describe(help.dataset.sk, help.dataset.en);
       const line = $('#line');
       line.textContent = describe('Cesta do Hája', 'The road to the Grove');
       function resize() {
-        if (embedded) parent.postMessage({kind: 'lab-height', value: $('#app').getBoundingClientRect().height}, location.origin);
+        if (reportHeight) parent.postMessage({kind: 'lab-height', value: $('#app').getBoundingClientRect().height}, location.origin);
       }
-      new ResizeObserver(resize).observe($('#app'));
+      if (reportHeight) new ResizeObserver(resize).observe($('#app'));
+      // Focus can leave Unity when the surrounding page opens the frame fullscreen.
+      // Only restore it for a same-origin frame the user has just put fullscreen.
+      if (hostFit) window.addEventListener('resize', () => {
+        if (window.frameElement?.matches(':fullscreen') && document.body.dataset.ready === 'true') {
+          canvas.focus({preventScroll: true});
+        }
+      });
       resize();
       function fail(error) {
         if (document.body.dataset.ready === 'error') return;
@@ -156,7 +168,7 @@
             codeUrl: './Browser.wasm.unityweb',
             frameworkUrl: './Browser.framework.js.unityweb',
             streamingAssetsUrl: 'StreamingAssets',
-            companyName: 'Ivan Beneda', productName: 'Vetrisko', productVersion: '1.0.0',
+            companyName: 'Ivan Beneda', productName: 'Vetrisko', productVersion: '1.1.0',
             devicePixelRatio: dpr, matchWebGLToCanvasSize: true, autoSyncPersistentDataPath: true,
             showBanner: (message, type) => type === 'error' ? fail(message) : console.warn(message)
           }, value => {

@@ -130,10 +130,10 @@ namespace Vetrisko
             writer.Write(entries.Length);
             foreach(float n in entries)writer.Write(n);
         }
-        static bool Fill(BinaryReader r,int[] values,int max)
+        static bool Fill(BinaryReader r,int[] values,int max,int count)
         {
-            if(r.ReadInt32()!=values.Length)return false;
-            for(int i=0;i<values.Length;i++)
+            if(count<0||count>values.Length)return false;
+            for(int i=0;i<count;i++)
                 if((uint)(values[i]=r.ReadInt32())>max)return false;
             return true;
         }
@@ -174,10 +174,27 @@ namespace Vetrisko
                 Armour=(Item)r.ReadInt32(),Charm=(Item)r.ReadInt32(),Friend=(Ally)r.ReadInt32(),Ending=(Route)r.ReadInt32(),
                 Trials=r.ReadInt32(),PersonalBest=r.ReadSingle(),LastRun=r.ReadSingle()
             };
-            if(!Fill(r,a.pack,StackCap)||!Fill(r,a.skills,TalentCap)||!Fill(r,a.jobs,2)||
+            // 1.0 stored 22 items, 8 jobs and 34 places. New entries are appended, so
+            // older indices retain their meaning. Reject any mix of the two layouts.
+            int goods=r.ReadInt32();
+            bool legacy=goods==(int)Item.Chime;
+            int jobsCount=legacy?(int)Job.Signal:a.jobs.Length;
+            int marks=legacy?(int)Point.Wheel:a.flags.Length;
+            if((!legacy&&goods!=a.pack.Length)||!Fill(r,a.pack,StackCap,goods)||
+               r.ReadInt32()!=a.skills.Length||!Fill(r,a.skills,TalentCap,a.skills.Length)||
+               r.ReadInt32()!=jobsCount||!Fill(r,a.jobs,2,jobsCount)||
                !Fill(r,a.herbs,a.Time+96)||!Fill(r,a.rocks,a.Time+146))return null;
-            if(r.ReadInt32()!=a.flags.Length)return null;
-            for(int i=0;i<a.flags.Length;i++)a.flags[i]=r.ReadBoolean();
+            if(r.ReadInt32()!=marks)return null;
+            for(int i=0;i<marks;i++)a.flags[i]=r.ReadBoolean();
+            if(legacy)
+            {
+                if((uint)a.Focus>=jobsCount)return null;
+                if(a.Ending!=Route.None)
+                {
+                    a.jobs[(int)Job.Signal]=1;
+                    if(a.Focus==Job.Valley)a.Focus=Job.Signal;
+                }
+            }
             if(r.ReadInt32()!=a.Foes.Count)return null;
             foreach(var f in a.Foes)
             {
@@ -211,6 +228,10 @@ namespace Vetrisko
                Letters!=CountMarked(Point.NoteVillage,Point.NoteLake))return false;
             if(Marked(Point.Mill)&&!Marked(Point.Spindle)||Count(Item.Shaft)!=(Marked(Point.Spindle)&&!Marked(Point.Mill)?1:0))return false;
             if((Ending!=Route.None)!=Done(Job.Valley)||Ending==Route.Free&&!CanRestore)return false;
+            if(Begun(Job.Signal)!=(Ending!=Route.None)||Focus==Job.Signal&&!Begun(Job.Signal)||
+               Marked(Point.Wheel)&&!Begun(Job.Signal)||Marked(Point.Beacon)&&!Marked(Point.Wheel)||
+               Marked(Point.Father)&&!Marked(Point.Beacon)||Done(Job.Signal)!=Marked(Point.Father)||
+               Count(Item.Chime)!=(Done(Job.Signal)?1:0))return false;
             if(Ending!=Route.None&&(!GateOpen||Guarded(Point.Tower)||!Marked(Point.Farewell)))return false;
             return true;
         }

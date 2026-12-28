@@ -7,7 +7,7 @@ using System.Linq;
 
 namespace Vetrisko
 {
-    internal enum ActionKind { Step, Learn, Wear, Meet, Camp, Harvest, Cache, Symbol, Ferry }
+    internal enum ActionKind { Step, Learn, Wear, Meet, Camp, Harvest, Cache, Symbol, Ferry, Epilogue }
     internal readonly struct Request
     {
         public readonly ActionKind Kind;
@@ -142,6 +142,52 @@ namespace Vetrisko
                 yield return stage;
             }
             Require(play.Ending==ending,"epilogue");
+            yield return new Request(ActionKind.Epilogue);
+            foreach(var next in SignalRoute())yield return next;
+            Require(play.Done(Job.Signal)&&play.Charm==Item.Chime&&play.Ending==ending,"family bell");
+        }
+
+        IEnumerable<Request> SignalRoute()
+        {
+            foreach(var action in Go(Valley.At(Point.Ridge).Pos,Point.None))yield return action;
+            yield return new Request(ActionKind.Camp,site:Point.Ridge);
+            if(!play.Marked(Point.Lake))
+            {
+                yield return new Request(ActionKind.Ferry,site:Point.Village);
+                foreach(var action in Go(new V(26,-23),Point.None))yield return action;
+                foreach(var action in Go(Valley.At(Point.Lake).Pos,Point.None))yield return action;
+                yield return new Request(ActionKind.Camp,site:Point.Lake);
+            }
+            else yield return new Request(ActionKind.Ferry,site:Point.Lake);
+            foreach(var action in Go(Valley.At(Point.Wheel).Pos,Point.None))yield return action;
+            yield return new Request(ActionKind.Meet,(int)Choice.Solve,Point.Wheel);
+            foreach(int cup in new[]{0,1,1,2,2,0,1,2,0,1,1,2,2,0})
+                yield return new Request(ActionKind.Symbol,cup);
+            Require(play.Marked(Point.Wheel),"equal measures");
+
+            foreach(var action in Go(Valley.At(Point.Lake).Pos,Point.None))yield return action;
+            yield return new Request(ActionKind.Camp,site:Point.Lake);
+            yield return new Request(ActionKind.Ferry,site:Point.Ridge);
+            foreach(var action in Go(Valley.At(Point.Beacon).Pos,Point.None))yield return action;
+            yield return new Request(ActionKind.Meet,(int)Choice.Ring,Point.Beacon);
+            float start=play.Time;
+            while(play.Ringing)
+            {
+                Require(play.Time-start<55,"beacon fight");
+                Intent input=Threat(Point.None)?Defend(Point.None):default;
+                if(play.Pulses<2)
+                {
+                    var delta=play.Plate(play.Pulses)-play.Pos;
+                    input.Walk=delta.Length>1.3f?delta.Unit:default;
+                    input.Sprint=true;
+                    if(input.Aim.Sq<.01f)input.Aim=delta.Unit;
+                }
+                yield return new Request(ActionKind.Step,motion:input);
+            }
+            Require(play.Marked(Point.Beacon),"beacon");
+            foreach(var action in Go(Valley.At(Point.Father).Pos,Point.None))yield return action;
+            yield return new Request(ActionKind.Meet,(int)Choice.Reunion,Point.Father);
+            yield return new Request(ActionKind.Wear,(int)Item.Chime);
         }
 
         IEnumerable<Request> Stops(bool quick,Route ending)

@@ -12,6 +12,7 @@ namespace Vetrisko.Play
         public readonly Perspective Rig;
         internal readonly Atelier Art;
         readonly Landscape land;
+        readonly RelayWorks relay;
         readonly Dictionary<Point,Figure> locals=new Dictionary<Point,Figure>();
         readonly Dictionary<Point,Sculpture> props=new Dictionary<Point,Sculpture>();
         readonly List<Transform> herbs=new List<Transform>(),ore=new List<Transform>();
@@ -30,6 +31,7 @@ namespace Vetrisko.Play
         internal Point Pin;
         internal V Trail()
         {
+            if(state.Ringing)return state.Destination(Job.Signal);
             if(Pin==Point.None)return state.Destination(state.Focus);
             V q=Valley.At(Pin).Pos;
             if(q.Z>=61&&state.Pos.Z<45)return Valley.At(Point.Lock).Pos;
@@ -57,7 +59,17 @@ namespace Vetrisko.Play
                 b.Trunk(Vector3.zero,Vector3.up*.348f,.193f,0,6,0xffffff);
                 b.Trunk(Vector3.zero,Vector3.down*.348f,.193f,0,6,0xffffff);});
             ring=Art.Known("Inlay",b=>b.Ring(Vector3.zero,1,.053f,48,0xffffff));
-            bolt=Art.Known("Bolt",b=>b.Trunk(Vector3.back*.615f,Vector3.forward*.09f,.034f,.115f,7,0xffffff));
+            bolt=Art.Known("Bolt",b=>
+            {
+                b.Trunk(Vector3.back*.75f,Vector3.zero,.004f,.064f,7,0xffffff);
+                b.Trunk(Vector3.zero,Vector3.forward*.24f,.084f,0,7,0xffffff);
+                for(int sign=-1;sign<=1;sign+=2)
+                {
+                    Vector3 pin=Vector3.right*.029f*sign;
+                    b.Trunk(pin,pin+Vector3.right*(.09f*sign)+Vector3.back*.26f,.033f,.001f,4,0xffffff);
+                }
+            });
+            relay=new RelayWorks(Art,Root,ring,seal);
             star=Art.Put("Next",Root,seal,Art.Line);
             compass=Art.Put("Reach",Root,ring,Art.Line);
             interact=Art.Put("Touch",Root,ring,Art.Ice);
@@ -112,7 +124,7 @@ namespace Vetrisko.Play
         {
             if(state!=null)state.Feedback-=React;
             state=next; state.Feedback+=React;
-            Rig.Snap(state.Pos);
+            Rig.Snap(state.Pos);Pin=Point.None;
             follower=state.Pos;
             fx.Clear();
             foreach(var entry in foes){entry.Source=null;entry.Form.Body.Visible(false);}
@@ -133,21 +145,28 @@ namespace Vetrisko.Play
         {
             if(cue.Sound==Cue.Bell) { chime=1;belltone=cue.Amount; }
             if(cue.Sound==Cue.Warp||cue.Sound==Cue.Defeat) Rig.Snap(state.Pos);
-            if(cue.Sound==Cue.Hurt) Rig.Kick(.194f);
+            if(cue.Sound==Cue.Hurt) Rig.Kick(.112f);
             if(cue.Sound==Cue.Parry) Rig.Kick(.061f);
-            if(cue.Sound==Cue.Knock||cue.Sound==Cue.Blast) Rig.Kick(.116f);
+            if(cue.Sound==Cue.Knock||cue.Sound==Cue.Blast) Rig.Kick(.074f);
             fx.React(cue,state.Face);
         }
-        public void Draw(float dt,float now,bool title,bool paused,bool calm)
+        public void Draw(float dt,float now,bool title,bool paused,bool calm,bool finale=false,Point talking=Point.None)
         {
             clock+=dt;
             if(state==null)return;
-            Rig.Step(state,dt,now,title,calm);
+            bool speaking=locals.ContainsKey(talking);
+            bool conversation=speaking||talking==Point.Wheel;
+            V faceCamera=V.Forward;
+            if(conversation)faceCamera=Rig.FrameMeeting(state,talking,speaking?locals[talking].Root.localScale.y:1);
+            else Rig.Step(state,dt,now,title,calm,finale);
             Vector3 eye=Rig.Camera.transform.position;
-            Vector3 player=Ground.On(state.Pos,1.19f);
-            Shader.SetGlobalVector("_VetriskoFocus",new Vector4(player.x,player.y,player.z,title?0:1));
-            land.Step(state,eye,dt,clock,title,lean);
-            Hero.Hero(state,Art.White,dt,clock);
+            Vector3 player=Ground.On(speaking?Valley.At(talking).Pos:state.Pos,speaking?1.57f:1.19f);
+            Shader.SetGlobalVector("_VetriskoFocus",new Vector4(player.x,player.y,player.z,title||finale?0:1));
+            land.Step(state,eye,dt,clock,title||finale,lean);
+            relay.Step(state,dt,clock,chime,calm,lean,finale);
+            fx.Visible(!conversation&&!finale);
+            Hero.Body.Visible(!conversation&&!finale);
+            if(!conversation&&!finale)Hero.Hero(state,Art.White,dt,clock);
             foreach(var e in locals)
             {
                 V p=Valley.At(e.Key).Pos;
@@ -156,7 +175,13 @@ namespace Vetrisko.Play
                 e.Value.Body.Visible(on);
                 if(!on)continue;
                 V face=d.Sq<64?d.Unit:V.Forward.Rot(PI+(int)e.Key*.61f);
-                e.Value.Idle(p,face,(int)e.Key*.54f,dt,clock);
+                if(e.Key==talking)
+                {
+                    float sceneTime=calm?clock:now;
+                    e.Value.Idle(p,faceCamera,(int)e.Key*.54f,0,sceneTime);
+                    e.Value.Speak(sceneTime,calm);
+                }
+                else e.Value.Idle(p,face,(int)e.Key*.54f,dt,clock);
             }
             foreach(var e in props)
             {
@@ -181,7 +206,7 @@ namespace Vetrisko.Play
             {
                 var next=state.Guide(state.Focus);
                 var near=state.Nearest();
-                bool guide=ShowGuide&&(next!=Point.None||Pin!=Point.None);
+                bool guide=ShowGuide&&(next!=Point.None||Pin!=Point.None||state.Ringing);
                 Set(star,guide);
                 if(guide)
                 {
@@ -190,8 +215,10 @@ namespace Vetrisko.Play
                     star.localScale=Vector3.one*Clamp(.81f+.021f*(state.Pos-dest).Length,.81f,2.3f);
                     star.rotation=Quaternion.Euler(0,clock*71,0);
                 }
-                Set(interact,near.Available);
-                if(near.Available)
+                bool available=near.Available&&!state.TrialRunning&&!state.Ringing&&
+                    !(state.Battling&&near.Point!=Point.None&&state.Guarded(near.Point));
+                Set(interact,available);
+                if(available)
                 {
                     interact.position=Ground.On(near.Pos,.089f);
                     interact.localScale=Vector3.one*(.84f+.04f*Sin(4*clock));
@@ -202,8 +229,13 @@ namespace Vetrisko.Play
                 if(selected){compass.position=Ground.On(target.Pos,.083f);compass.localScale=Vector3.one*(target.Size+.32f);}
             }
             else {Set(star,false);Set(compass,false);Set(interact,false);}
-            DrawFriends(dt); DrawFoes(dt); DrawShots(); fx.Tick(dt);
-            pace+=dt*state.Motion.Length;
+            if(conversation||finale)
+            {
+                goat.Body.Visible(false);fox.Body.Visible(false);kestrel.Body.Visible(false);
+            }
+            else DrawFriends(dt);
+            DrawFoes(dt);DrawShots();fx.Tick(dt);
+            if(!paused)pace+=dt*state.Motion.Length;
             if(pace>1.92f)
             {
                 pace=0;
@@ -232,7 +264,7 @@ namespace Vetrisko.Play
             string key=source.Kind.ToString();
             var actor=new Actor{
                 Source=source,
-                Form=new Beast(key,Root,Art.Wood,source.Kind switch {
+                Form=new Beast(key,Root,Art.Relief,source.Kind switch {
                     Breed.Hart=>1.93f,Breed.Hound=>1.024f,Breed.Warden=>1.186f,_=>1.12f
                 }),
                 Danger=Art.Put("Tell",Root,ring,Art.Rust),
@@ -262,7 +294,7 @@ namespace Vetrisko.Play
                     if(actor.Form.Body.Name!=source.Kind.ToString())
                     {
                         UnityEngine.Object.Destroy(actor.Form.Root.gameObject);
-                        actor.Form=new Beast(source.Kind.ToString(),Root,Art.Wood,source.Kind==Breed.Warden?1.19f:1.04f);
+                        actor.Form=new Beast(source.Kind.ToString(),Root,Art.Relief,source.Kind==Breed.Warden?1.19f:1.04f);
                     }
                     actor.Source=source; actor.DeathTime=0;
                 }
@@ -273,7 +305,7 @@ namespace Vetrisko.Play
                 if(!source.Alive)actor.DeathTime+=dt;
                 if(actor.DeathTime>1 || (source.Pos-state.Pos).Sq>(lean?1300:3025))
                 { actor.Form.Body.Visible(false);continue; }
-                actor.Form.Enemy(source,Art.White,dt,clock);
+                actor.Form.Enemy(source,Art.Glaze,dt,clock);
                 if(!warn)continue;
                 V center=source.Attack==Move.Tempest||line?source.Target:source.Pos;
                 var p=Ground.On(center,.13f);
@@ -302,10 +334,12 @@ namespace Vetrisko.Play
                 var shot=state.Shots[i];
                 if(i==missiles.Count)missiles.Add(Art.Put("Shot",Root,bolt,Art.Line));
                 Transform t=missiles[i];
-                Set(t,true);
                 t.position=Ground.On(shot.Pos,1.04f);
+                var lens=Rig.Camera.transform;
+                float depth=Vector3.Dot(lens.forward,t.position-lens.position);
+                Set(t,depth>.74f);
                 t.rotation=Quaternion.LookRotation(Ground.Flat(shot.Velocity));
-                t.localScale=shot.Friendly?Vector3.one:Vector3.one*1.72f;
+                t.localScale=Vector3.one*((shot.Friendly?.96f:1.41f)*Clamp(depth*.46f,.28f,1));
                 t.GetComponent<MeshRenderer>().sharedMaterial=shot.Friendly?Art.Ice:Art.Rust;
             }
             for(;i<missiles.Count;i++)Set(missiles[i],false);
@@ -318,7 +352,8 @@ namespace Vetrisko.Play
         public float Yaw { get; private set; }
         public V Ahead=>V.Forward.Rot(Yaw*Deg2Rad);
         Vector3 center;
-        float elevation=13.4f, distance=5.86f,shake;
+        float elevation=13.4f, distance=5.86f,shake,combat,antlers,peal;
+        bool staged;
         public Perspective(Camera camera){Camera=camera;}
         public void Rotate(float x,float y,float zoom)
         {
@@ -329,13 +364,92 @@ namespace Vetrisko.Play
         public void Kick(float amount) => shake=Max(shake,amount);
         public void Snap(V position)
         {
-            center=Ground.On(position,1.36f); Yaw=0; shake=0;
+            center=Ground.On(position,1.36f); Yaw=0; shake=combat=antlers=peal=0;
         }
         public void Reset(V direction)
         { Yaw=Ground.Heading(direction);elevation=13.4f;distance=5.86f; }
-        public void Step(Adventure state,float dt,float t,bool title,bool calm)
+        public float Headroom=.58f;
+        public V FrameMeeting(Adventure state,Point site,float scale)
+        {
+            staged=true;
+            var subject=Valley.At(site).Pos;
+            bool narrow=Camera.aspect<.9f;
+            Vector3 eye,focus;
+            V face=(state.Pos-subject).Unit;
+            if(face.Sq<.5f)face=state.Face*-1;
+            if(site==Point.Wheel)
+            {
+                eye=new Vector3(81,2.97f,-51.27f);
+                focus=new Vector3(77,narrow?-1.49f:-.15f,-59.4f);
+                Camera.fieldOfView=47;
+            }
+            else
+            {
+                Camera.fieldOfView=narrow?39:36;
+                float tan=Tan(Camera.fieldOfView*.5f*Deg2Rad);
+                // Frame the speaking face in the space actually left by this response.
+                float distance=Clamp(1.05f*scale/(2*tan*Headroom),narrow?3.96f:3.1f,7.15f);
+                V direction=face;
+                // Turn the close-up away from the back wall of a house or a stone pillar.
+                for(int i=0;i<11;i++)
+                {
+                    V check=face.Rot(((i%2)==0?1:-1)*(.14f+.61f*(i/2)));
+                    bool clear=true;
+                    foreach(var obstacle in Valley.Props)
+                    {
+                        V delta=obstacle.Pos-subject;
+                        V nearest=check*Clamp(V.Dot(delta,check),0,distance);
+                        if((nearest-delta).Sq<Pow(obstacle.Radius+.32f,2)){clear=false;break;}
+                    }
+                    if(clear){direction=check;break;}
+                }
+                var anchor=Ground.On(subject);
+                float y=1.521f*scale;
+                float eyeHeight=y+.165f;
+                float row=Clamp(.535f*Headroom,.11f,.41f);
+                float pitch=Atan(.165f/distance)+Atan((1-2*row)*tan);
+                eye=anchor+Ground.Flat(direction)*distance+Vector3.up*eyeHeight;
+                focus=anchor+Vector3.up*(eyeHeight-distance*Tan(pitch));
+                face=direction;
+            }
+            Camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(focus-eye));
+            return face;
+        }
+
+        void Postcard(Route route,float time,bool calm)
+        {
+            // Frame a live location in the uncovered part of the closing page.
+            staged=true;
+            bool tall=Camera.aspect<.9f;
+            float drift=calm?0:Sin(time*.112f);
+            Vector3 eye,subject;
+            if(route==Route.Hearth)
+            {
+                eye=tall?new Vector3(13.2f+drift,10.7f,-19.2f):new Vector3(3.2f+drift,6.98f,-9.6f);
+                subject=new Vector3(-11,tall?9.12f:7.48f,11);
+            }
+            else if(route==Route.March)
+            {
+                eye=tall?new Vector3(-17.2f,29.4f+drift,74):new Vector3(-18.2f,20.72f+drift,78);
+                subject=new Vector3(0,tall?28.75f:21.7f,114);
+            }
+            else
+            {
+                eye=tall?new Vector3(84.65f+drift,5.8f,-41.7f):new Vector3(82.65f+drift,3.8f,-48.87f);
+                subject=new Vector3(77,1.18f,-59.43f);
+            }
+            Camera.fieldOfView=46;
+            float aspect=Camera.aspect,tan=Tan(Camera.fieldOfView*Deg2Rad*.5f);
+            bool portrait=aspect<.9f;
+            float pan=portrait?0:-Atan((aspect>1.3f?.505f:.59f)*aspect*tan)*Rad2Deg;
+            float tilt=portrait?Atan(.684f*tan)*Rad2Deg:0;
+            Camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(subject-eye)*Quaternion.Euler(tilt,pan,0));
+        }
+
+        public void Step(Adventure state,float dt,float t,bool title,bool calm,bool finale=false)
         {
             var lens=Camera.transform;
+            if(finale){Postcard(state.Ending,t,calm);return;}
             if(title)
             {
                 float glide=calm?0:Sin(t*.096f);
@@ -346,12 +460,29 @@ namespace Vetrisko.Play
                 return;
             }
             float narrow=Camera.aspect<1?1:0;
+            if(staged)
+            {
+                Camera.fieldOfView=53.5f+6*narrow+combat*3.4f;
+                staged=false;
+            }
             var target=Ground.On(state.Pos,1.36f);
             center=Vector3.Lerp(center,target,1-Exp(-dt*17.65f));
             if((center-target).sqrMagnitude>16)center=target;
-            float fight=state.Battling?1:0;
-            var rotation=Quaternion.Euler(elevation+fight*3,Yaw,0);
-            float extra=state.Target!=null&&state.Target.Kind==Breed.Hart?1.84f:0;
+            // Follow the hart throughout a charge, even if it runs behind the hero or out of lock.
+            float boss=0;
+            foreach(var enemy in state.Foes)
+            {
+                if(enemy.Kind!=Breed.Hart||!enemy.Alive||!enemy.Alert)continue;
+                boss=Clamp01((24-(state.Pos-enemy.Pos).Length)*.2f);
+                break;
+            }
+            float chase=1-Exp(-dt*(calm?3.7f:6.4f));
+            combat=Lerp(combat,state.Battling?1:0,chase);
+            antlers=Lerp(antlers,boss,chase);
+            peal=Lerp(peal,state.Ringing?1:0,chase);
+            float lift=Min(56,elevation+combat*5.2f+antlers*15.3f+peal*13.4f);
+            var rotation=Quaternion.Euler(Max(elevation,lift),Yaw,0);
+            float extra=antlers*(narrow>.5f?3.9f:3.1f)+combat*.47f+peal*2.8f;
             Vector3 eyeWanted=center-rotation*Vector3.forward*(distance+narrow*1.17f+extra);
             Vector3 pos=eyeWanted;
             float floor=Valley.Height(pos.x,pos.z);
@@ -361,7 +492,7 @@ namespace Vetrisko.Play
             shake=MoveTowards(shake,0,dt*.94f);
             lens.position=pos;
             lens.rotation=Quaternion.LookRotation((center-pos).normalized);
-            Camera.fieldOfView=Lerp(Camera.fieldOfView,53.5f+6*narrow+fight*3.4f,1-Exp(-8*dt));
+            Camera.fieldOfView=Lerp(Camera.fieldOfView,53.5f+6*narrow+combat*3.4f,1-Exp(-8*dt));
         }
     }
 }

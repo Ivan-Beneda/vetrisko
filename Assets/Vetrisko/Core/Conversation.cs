@@ -6,7 +6,7 @@ namespace Vetrisko
     public enum Choice
     {
         Leave, Begin, Kestrel, Fox, Trade, Craft, Offer, Deliver, AcceptHunt, ClaimHunt, Help, Fetch,
-        Lead, Return, Take, Solve, Seal, Open, Read, Thank, Trial, Listen, Hearth, March, Free
+        Lead, Return, Take, Solve, Seal, Open, Read, Thank, Trial, Listen, Hearth, March, Free, Ring, Reunion
     }
 
     public readonly struct Reply
@@ -30,7 +30,7 @@ namespace Vetrisko
     {
         public Page Dialogue(Point p)
         {
-            if(!Near(p)||!Visible(p)||Valley.At(p).IsCamp||Valley.At(p).IsCache||TrialRunning ||
+            if(!Near(p)||!Visible(p)||Valley.At(p).IsCamp||Valley.At(p).IsCache||TrialRunning||Ringing ||
                Puzzle!=Sequence.None) return null;
             var page=new Page(p);
             if(Guarded(p))
@@ -122,7 +122,13 @@ namespace Vetrisko
                     page.Add(Choice.Fetch,T("Ukázať bezpečnú cestu","Point out a safe route"));
                     break;
                 case Point.Scribe:
-                    page.Text=Done(Job.Archive)?
+                    page.Text=Done(Job.Archive)&&Ending!=Route.None?
+                        T("Listy už mám prepísané. Tvoj otec na okraji každého hárka nakreslil malý zvon.",
+                        "I finished copying the letters. Your father drew a tiny bell in the margin of every sheet."):
+                        CanRestore?
+                        T("Lein nákres sedí na otcove listy. Máš všetko, čo treba na striedanie ventilov. Odnes kompas Otovi za most.",
+                        "Lea’s diagram fits your father’s notes. You have everything to alternate the valves. Show Oto the compass across the bridge."):
+                        Done(Job.Archive)?
                         T("Otec vedel, ako deliť vietor medzi dve osady. Chýbal mu len plán východného potrubia. Spýtaj sa Ivy v borinách.",
                         "Father knew how to share the wind between both settlements. He lacked a diagram of the east conduit. Ask Iva in the pines."):
                         Story(Job.Archive)+T("\nListy  ","\nLetters  ")+Letters+"/4";
@@ -167,6 +173,28 @@ namespace Vetrisko
                     page.Text=Story(Job.Arena);
                     if(Trials>0) page.Text+=T("\nNajlepší čas  ","\nBest time  ")+PersonalBest.ToString("0.0")+" s";
                     if(!Battling) page.Add(Choice.Trial,T("Začať skúšku","Begin the trial"));
+                    break;
+                case Point.Wheel:
+                    page.Text=Marked(p)?
+                        T("Dva údery z výšky. Ktosi pri strážnom zvone na východ od veže ešte žije.",
+                        "Two knocks from above. Someone is alive at the watch bell east of the tower."):
+                        T("Na hriadeli je otcova značka. „Ada, keď sa nevrátim, rozdeľ vodu na dva rovnaké diely. Zvuk sa potrubím dostane až ku mne.“",
+                        "Father’s mark on the axle. “Ada, if I don’t come back, divide the water equally in two. The sound will reach me through the pipes.”");
+                    if(!Marked(p)&&!Battling)page.Add(Choice.Solve,T("Otvoriť stavidlá","Open the sluices"));
+                    break;
+                case Point.Beacon:
+                    page.Text=T("Pod skalou počuješ klopanie. Postav sa postupne na obe zlaté platne. Ich údery omráčia strážcov. Poraz ich a zostaň pri zvone.",
+                        "A knock comes from under the rock. Stand on each gold plate in turn. Its pulse stuns the sentries. Defeat them and stay near the bell.");
+                    if(!Battling)page.Add(Choice.Ring,T("Rozozvučať zvon","Sound the watch bell"));
+                    break;
+                case Point.Father:
+                    if(!Done(Job.Signal))
+                    {
+                        page.Text=T("Ada! Keď sa zosunula skala, zostal som za stavidlom. Klopal som kľúčom do rúry. Dnes mi prvý raz niekto odpovedal.",
+                            "Ada! The rockslide trapped me behind the sluice. I kept tapping a pipe with my wrench. Today, for the first time, someone answered.");
+                        page.Add(Choice.Reunion,T("Spoznala som tvoj rytmus. Poďme domov.","I knew your rhythm. Let’s go home."));
+                    }
+                    else page.Text=Afterword();
                     break;
                 case Point.Farewell:
                     page.Text=Ending!=Route.None?Epilogue(Ending):
@@ -224,9 +252,14 @@ namespace Vetrisko
                 case Choice.Read: Mark(p); Give(Item.Journal); BeginJob(Job.Archive); Award(12,0); break;
                 case Choice.Trial: BeginTrial();break;
                 case Choice.Listen: Mark(p); Focus=Job.Valley; break;
+                case Choice.Ring: return StartSignal();
+                case Choice.Reunion:
+                    Mark(Point.Father);Give(Item.Chime);FinishJob(Job.Signal,160,52);
+                    Emit(Cue.Victory,Pos,Title(Job.Signal));break;
                 case Choice.Hearth: case Choice.March: case Choice.Free:
                     Ending=id==Choice.Hearth?Route.Hearth:id==Choice.March?Route.March:Route.Free;
                     FinishJob(Job.Valley,155,64);
+                    BeginJob(Job.Signal);
                     Emit(Cue.Victory,Pos,EndingName(Ending)); break;
             }
             return true;

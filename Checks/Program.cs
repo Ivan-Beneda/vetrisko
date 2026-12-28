@@ -14,6 +14,7 @@ static class Program
     static void Main()
     {
         CheckWorld();
+        WaterNetwork();
         foreach(bool english in new[]{false,true})
         foreach(bool story in new[]{false,true})
         foreach(Route path in new[]{Route.Hearth,Route.March,Route.Free})
@@ -24,7 +25,7 @@ static class Program
         Fuzz();
         Footpath.Check();
         Recovery.CheckAll();
-        Console.WriteLine($"Passed {checks:N0} assertions. 24 story routes, geometry, resources, trades, escorts, arena, combat and seeded input.");
+        Console.WriteLine($"Passed {checks:N0} assertions. 24 story routes, 18 full walks with the signal, water lock, plates, geometry, trades and combat.");
     }
     static void CheckWorld()
     {
@@ -59,6 +60,9 @@ static class Program
             Check(open?crossed.Z>64:crossed.Z<45,"sweep through gate");
             Check(Valley.Move(new V(8,40),V.Forward*30,open).Z<45,"sweep into ravine");
         }
+        At(g,Point.Wheel);
+        Check(!g.Visible(Point.Wheel)&&!g.StartPuzzle(Point.Wheel),"wheel waits for tower");
+        Check(Valley.BridgeDeck(new V(3,53),1)&&!Valley.BridgeDeck(new V(18,53),1),"bridge footprint");
         Check(!g.Choose(Point.Home,Choice.Begin),"distant dialogue");
         Check(!g.Choose(Point.Tower,Choice.Free),"distant ending");
     }
@@ -134,6 +138,7 @@ static class Program
         Act(a,Point.Tower,ending==Route.Hearth?Choice.Hearth:ending==Route.Free?Choice.Free:Choice.March);
         Check(a.Done(Job.Valley)&&a.Ending==ending&&a.Story(Job.Valley).Length>70,"ending");
         Recovery.RoundTrip(a);
+        Recovery.Legacy(a);
         Check(!a.Choose(Point.Tower,Choice.Hearth)&&!a.Choose(Point.Tower,Choice.Free),"ending permanent");
         Check(a.English==en && a.StoryMode==story,"options intact");
         At(a,Point.Ridge); Check(a.Light(Point.Ridge),"ridge");
@@ -151,8 +156,77 @@ static class Program
         Check(a.Kills>=8,"patrol kills");
         Act(a,Point.Ranger,Choice.ClaimHunt);
         Check(a.Count(Item.Mail)==1,"armour");
+        Signal(a);
         foreach(Job j in Enum.GetValues<Job>()) Check(a.Objective(j).Length>0&&a.Story(j).Length>0,"journal "+j);
     }
+    static void WaterNetwork()
+    {
+        var seen=new HashSet<int>{800};
+        var routes=new Queue<int>();routes.Enqueue(800);
+        while(routes.Count>0)
+        {
+            int state=routes.Dequeue();
+            for(int i=0;i<9;i++)
+            {
+                int next=Adventure.Transfer(i/3,i%3,state);
+                int a=next/100,b=next/10%10,c=next%10;
+                Check(a+b+c==8&&a<=8&&b<=5&&c<=3,"conservation");
+                if(seen.Add(next))routes.Enqueue(next);
+            }
+            int steps=0;
+            while(state!=440)
+            {
+                int hint=Adventure.NextPour(state);
+                Check(hint>=0&&hint<9&&++steps<20,"hint reaches the outlet");
+                state=Adventure.Transfer(hint/3,hint%3,state);
+            }
+        }
+        Check(seen.Count==16&&Adventure.NextPour(440)==-1,"reachable vessel states");
+    }
+
+    static void Signal(Adventure a)
+    {
+        var original=a.Ending;
+        At(a,Point.Beacon);Check(!a.Choose(Point.Beacon,Choice.Ring),"bell locked");
+        Act(a,Point.Wheel,Choice.Solve);
+        Check(!a.SafeToRecord&&!a.InputSymbol(3),"no partial water save");
+        a.InputSymbol(1);Check(a.SourceCup==-1&&a.PourNote.Length>0,"empty source");
+        a.InputSymbol(0);a.InputSymbol(0);Check(a.SourceCup==-1,"cancel choice");
+        a.InputSymbol(0);a.InputSymbol(1);
+        Check(a.PourCount==1&&a.Volume(0)==3&&a.Volume(1)==5,"brim");
+        a.InputSymbol(0);a.InputSymbol(1);
+        Check(a.PourCount==1&&a.PourNote.Length>0,"full target");
+        a.UndoWater();Check(a.Volume(0)==8&&a.SourceCup==-1,"undo");
+        a.InputSymbol(0);a.InputSymbol(2);a.ResetWater();a.HintWater();
+        Check(a.PourNote.Length>0&&a.PourCount==0&&a.Volume(2)==0,"reset and hint");
+        a.ClosePuzzle();Check(a.StartPuzzle(Point.Wheel),"retry water");
+        foreach(int n in new[]{0,1,1,2,2,0,1,2,0,1,1,2,2,0})Check(a.InputSymbol(n),"water step");
+        Check(a.Marked(Point.Wheel)&&!a.StartPuzzle(Point.Wheel)&&a.Guide(Job.Signal)==Point.Beacon,"opened once");
+        Recovery.RoundTrip(a);
+        Act(a,Point.Beacon,Choice.Ring);
+        Check(a.Ringing&&a.Sentries==4&&!a.SafeToRecord&&a.Battling,"four keepers");
+        foreach(var f in a.Foes.Where(f=>f.Wave>0))Check(Valley.Walkable(f.Pos,true,f.Size),"spawn");
+        a.Pos=a.Plate(0);a.Tick(.1f,default);
+        float before=a.Charge;
+        a.Pos=Valley.At(Point.Beacon).Pos;a.Tick(.1f,default);
+        Check(before>0&&a.Charge==before,"plate holds while dodging");
+        a.Pos=Valley.At(Point.Ridge).Pos;a.Tick(.08f,default);
+        Check(!a.Ringing&&!a.Marked(Point.Beacon)&&a.Foes.Count==Valley.Pack.Length,"abandon");
+        Act(a,Point.Beacon,Choice.Ring);
+        foreach(var foe in a.Foes.Where(f=>f.Wave>0))a.Wound(foe,999,false);
+        for(int p=0;p<2;p++)
+        {
+            a.Pos=a.Plate(p);
+            for(int i=0;i<24;i++)a.Tick(.1f,default);
+            if(p==0)Check(a.Ringing&&a.Pulses==1&&a.Sentries==0,"one plate left");
+        }
+        Check(!a.Ringing&&a.Visible(Point.Father)&&a.Guide(Job.Signal)==Point.Father,"father visible");
+        Act(a,Point.Father,Choice.Reunion);
+        Check(a.Afterword().Length>60&&a.Ending==original&&a.Done(Job.Signal),"outcome preserved");
+        Check(!a.Choose(Point.Father,Choice.Reunion)&&a.Count(Item.Chime)==1&&a.Equip(Item.Chime),"one bell");
+        Recovery.RoundTrip(a);
+    }
+
     static void Economy()
     {
         var a=new Adventure();
@@ -246,6 +320,16 @@ static class Program
         a.Hp=1;
         for(int t=0;t<900 && a.Deaths==0;t++) Ticks(1);
         Check(a.Deaths==1&&!a.TrialRunning&&a.Hp==a.HpMax&&a.Count(Item.Bow)==1,"respawn");
+
+        var bell=new Adventure();
+        bell.Foes.Clear();bell.Pos=new V(0,0);bell.Hp=55;
+        bell.Give(Item.Chime);Check(bell.Equip(Item.Chime),"pass bell equipped");
+        bell.Tick(1/60f,new Intent{Gale=true});
+        var first=new Foe(new Spawn(Breed.Hound,0,1.8f));bell.Foes.Add(first);
+        for(int i=0;i<46;i++)bell.Tick(1/60f,default);
+        Check(bell.GaleWait>0&&first.Pose==Pose.Telegraph,"parry setup");
+        for(int i=0;i<14;i++)bell.Tick(1/60f,new Intent{Guard=true});
+        Check(bell.GaleWait==0&&bell.Hp==67&&first.Pose==Pose.Dazed,"pass bell reward");
     }
     static void Fuzz()
     {

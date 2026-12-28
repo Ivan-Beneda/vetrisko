@@ -6,10 +6,10 @@ namespace Vetrisko.Play
 {
     internal sealed partial class Landscape
     {
-        readonly Sculpture[] swifts=new Sculpture[11];
+        readonly Sculpture[] swifts=new Sculpture[16];
         readonly Sculpture[] hens=new Sculpture[6];
         readonly Sculpture[] boats=new Sculpture[3];
-        Transform village,gardens;
+        Transform village,gardens,islands;
         readonly V[] moorings={new V(60,-61),new V(78,-73),new V(97,-53)};
         readonly V[] nests={new V(-3,-25),new V(4,-11),new V(12,-18)};
 
@@ -129,7 +129,7 @@ namespace Vetrisko.Play
             for(int i=0;i<577;i++)
             {
                 float x=reeds.Next(34,112);
-                if(x>52&&x<60)continue;
+                if(x>52&&x<60||x>72.62f&&x<81.38f)continue;
                 var bank=new V(x,Valley.Bank(x)+reeds.Next(-.4f,1.59f));
                 var p=Ground.On(bank,-.37f);
                 float height=reeds.Next(.51f,1.62f);
@@ -142,13 +142,89 @@ namespace Vetrisko.Play
                 }
             }
             art.Put("Bulrushes",root,reeds,art.Leaf);
+            FarBank();
             for(int i=0;i<boats.Length;i++)boats[i]=new Sculpture("Skiff",root,art.Wood,i==1?1.38f:1);
             for(int i=0;i<swifts.Length;i++)swifts[i]=new Sculpture("Swift",root,art.Wood,.63f+.08f*(i%4));
             for(int i=0;i<hens.Length;i++)hens[i]=new Sculpture("Hen",village,art.Wood,.8f+.146f*(i%3));
         }
 
+        void FarBank()
+        {
+            // Foreground, middle ground and distant slopes at the southern edge of the lake.
+            var stone=new Brush(715);
+            var timber=new Brush(716);
+            var shine=new Brush(717);
+            islands=Ground.Node("Three ferry islands",root);
+            void Holm(float x,float z,float width,float depth,int trees,float cap)
+            {
+                const int points=19;
+                var crown=new Vector3(x,cap,z);
+                var edge=new Vector3[points];
+                var bank=new Vector3[points];
+                for(int i=0;i<points;i++)
+                {
+                    var q=Brush.Circle(i*PI*2/points);
+                    var v=new Vector3(q.x*width,0,q.z*depth)*stone.Next(.91f,1.05f);
+                    edge[i]=crown+v*.63f;
+                    bank[i]=new Vector3(x,-2.36f,z)+v;
+                    if(i%3==0)
+                        stone.Stone(bank[i],new Vector3(stone.Next(.75f,1.82f),stone.Next(.7f,1.98f),1.2f),0x6a7280);
+                }
+                for(int i=0;i<points;i++)
+                {
+                    int j=(i+1)%points;
+                    var dye=Paint(0x566967,stone.Next(.79f,1.15f));
+                    stone.Up(crown,edge[i],edge[j],Paint(0x86964f,stone.Next(.9f,1.14f)));
+                    stone.Up(edge[i],bank[i],bank[j],dye);
+                    stone.Up(bank[j],edge[j],edge[i],dye);
+                }
+                for(int i=0;i<trees;i++)
+                {
+                    Vector3 p=crown+new Vector3(width*timber.Next(-.46f,.46f),-.08f,depth*timber.Next(-.28f,.28f));
+                    float h=timber.Next(3.35f,8.38f);
+                    timber.Trunk(p,p+Vector3.up*(h*.57f),.135f,.092f,5,0x714734);
+                    float twist=timber.Next(-1,1);
+                    for(int j=0;j<3;j++)
+                    {
+                        float b=.22f+.19f*j;
+                        timber.Trunk(p+Vector3.up*(h*b),p+Vector3.up*(h*(b+.46f)),
+                            h*(.204f-.033f*j),0,6,j==2?0x457568:j==1?0x315e58:0x24434d,twist+j*.43f,.34f);
+                    }
+                }
+            }
+            Holm(49,-89,17,7,14,.14f);
+            Holm(92,-92,17,9,23,.81f);
+            Holm(116,-79,14,7,10,-.18f);
+            for(int i=0;i<155;i++)
+            {
+                float x=shine.Next(37,114);
+                Vector3 p=new Vector3(x,-1.936f,Valley.Bank(x)-shine.Next(.31f,8));
+                float a=shine.Next(.12f,.97f);
+                shine.Up(p,p+Vector3.forward*.075f,p+Vector3.right*a,Paint(i%5==1?0xffdda3:0x9fe0d9));
+            }
+            // One tall copper-topped lamp marks the old ferry route across the water.
+            var baseLamp=new Vector3(66.16f,-2.2f,-81.16f);
+            stone.Stone(baseLamp,new Vector3(2.07f,1.56f,1.98f),0x6c7076);
+            stone.Trunk(baseLamp+Vector3.up*.83f,baseLamp+Vector3.up*4.68f,.36f,.25f,8,0x502e29);
+            stone.Trunk(baseLamp+Vector3.up*4.48f,baseLamp+Vector3.up*4.73f,1.1f,1.2f,8,0xc57848);
+            shine.Trunk(baseLamp+Vector3.up*4.73f,baseLamp+Vector3.up*6.32f,.74f,.85f,8,0xffdb86);
+            for(int i=0;i<6;i++)
+            {
+                var off=baseLamp+Brush.Circle(PI*i/3)*.84f;
+                stone.Trunk(off+Vector3.up*4.67f,off+Vector3.up*6.43f,.062f,.068f,5,0x543735);
+            }
+            stone.Trunk(baseLamp+Vector3.up*6.32f,baseLamp+Vector3.up*7.68f,1.49f,.07f,8,0x29707a);
+            stone.Trunk(baseLamp+Vector3.up*7.34f,baseLamp+Vector3.up*8.15f,.12f,.043f,6,0xffc15d);
+            stone.Flag(baseLamp+Vector3.up*8,Vector3.right*.73f,-.79f,0xcd2c20);
+            art.Put("Far bank and signal lamp",islands,stone,art.Wood);
+            art.Put("Ferry pines",islands,timber,art.Leaf);
+            art.Put("Sun on the water",islands,shine,art.Light);
+        }
+
         void VillageLife(Vector3 eye,float t,bool lean)
         {
+            bool lake=eye.z<6&&eye.x>10;
+            if(islands.gameObject.activeSelf!=lake)islands.gameObject.SetActive(lake);
             bool near=(eye-new Vector3(-3,0,-16)).sqrMagnitude<(lean?74*74:113*113);
             if(village.gameObject.activeSelf!=near)village.gameObject.SetActive(near);
             bool shrubs=near&&(!lean||eye.z<14&&Abs(eye.x)<42);
@@ -170,7 +246,7 @@ namespace Vetrisko.Play
                 float speed=.346f+.019f*(i%3);
                 float a=t*speed+i*.384f;
                 float h=9.584f+i%4+Sin(a*3.28f)*1.388f;
-                var center=i<6?new Vector3(-2,h,-4):new Vector3(56,h,15);
+                var center=i<6?new Vector3(-2,h,-4):i<11?new Vector3(56,h,15):new Vector3(75,h*.58f,-65);
                 Vector3 pos=center+new Vector3(24*Sin(a),1.71f*Sin(2*a),18*Cos(a));
                 var bird=swifts[i];
                 bool seen=(eye-pos).sqrMagnitude<(lean?3844:11236)&&(!lean||i%2==1);
