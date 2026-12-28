@@ -41,7 +41,7 @@ static class Recovery
 
     // A 1.0 body emitted with the original item / job / mark counts.
     // The full envelope is also checked with real 1.0 browser saves in release testing.
-    public static void Legacy(Adventure game)
+    public static void Legacy(Adventure game,bool signal=false)
     {
         Adventure Fixture(int goods=22,int jobs=8,int flags=34,Job tracked=Job.Valley)
         {
@@ -70,6 +70,18 @@ static class Recovery
             page.Position=0;
             using var reader=new BinaryReader(page);
             return Adventure.ReadChapter(reader);
+        }
+        if(signal)
+        {
+            var returned=Fixture(23,9,37);
+            Check(returned!=null&&returned.Begun(Job.Chart)&&!returned.Done(Job.Chart)&&!returned.Marked(Point.Sail)&&
+                returned.Done(Job.Signal)&&returned.Focus==Job.Chart&&returned.Charm==Item.Chime&&
+                returned.Ending==game.Ending&&returned.Coins==game.Coins,"1.1 at reunion");
+            Check(Fixture(23,9,37,Job.Archive)?.Focus==Job.Archive,"1.1 side quest retained");
+            Check(Fixture(23,9,37,Job.Chart)==null&&Fixture(24,9,37)==null&&Fixture(23,10,37)==null&&
+                Fixture(23,9,38)==null,"reject mixed 1.1 / 1.2 counts and future focus");
+            RoundTrip(returned);
+            return;
         }
         var migrated=Fixture();
         Check(migrated!=null&&migrated.Ending==game.Ending&&migrated.Hp==game.Hp&&
@@ -132,7 +144,8 @@ static class Recovery
             x=>x.pack[(int)Item.Knife]=2,x=>x.Foes[0].Hp=5000,x=>x.Give(Item.Key),
             x=>x.pack[(int)Item.Journal]=1,x=>x.Rest=(Point)65,x=>x.Mark(Point.Mill),
             x=>x.Mark(Point.Wheel),x=>x.Mark(Point.Beacon),x=>x.Mark(Point.Father),x=>x.Give(Item.Chime),
-            x=>x.Focus=Job.Signal,x=>x.herbs[0]=450,x=>x.rocks[0]=float.NaN,x=>x.PersonalBest=-1})
+            x=>x.Focus=Job.Signal,x=>x.Focus=Job.Chart,x=>x.Mark(Point.Sail),x=>x.Give(Item.Atlas),
+            x=>x.jobs[(int)Job.Chart]=1,x=>x.herbs[0]=450,x=>x.rocks[0]=float.NaN,x=>x.PersonalBest=-1})
         {
             var broken=new Adventure();breakIt(broken);
             Check(pages.Save(1,broken)==Inscription.Invalid,"semantics");

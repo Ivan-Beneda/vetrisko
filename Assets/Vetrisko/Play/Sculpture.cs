@@ -58,10 +58,13 @@ namespace Vetrisko.Play
                 part.localScale=filter.transform.lossyScale;
                 surfaces.Add(Ground.MeshAt(part,filter.sharedMesh,paint));
             }
+            Link("RibbonL","WingL"); Link("RibbonR","WingR");
             Link("CalfL","LegL"); Link("CalfR","LegR");
             Link("WristL","ArmL"); Link("WristR","ArmR");
             Link("ForeFootR","ForeR"); Link("ForeFootL","ForeL");
             Link("BackFootR","BackR"); Link("BackFootL","BackL");
+            Link("Look","Eyes"); Link("Eyes","Head");
+            Link("Brows","Head"); Link("Mouth","Head"); Link("Work","Chest");
             Link("Braid","Head"); Link("Scarf","Chest");
             Link("Head","Chest"); Link("Tail","Chest");
             Link("ArmL","Chest"); Link("ArmR","Chest");
@@ -93,7 +96,7 @@ namespace Vetrisko.Play
         { if(Root.gameObject.activeSelf!=value) Root.gameObject.SetActive(value); }
     }
 
-    internal sealed class Figure
+    internal sealed partial class Figure
     {
         public readonly Sculpture Body;
         public Transform Root=>Body.Root;
@@ -106,6 +109,7 @@ namespace Vetrisko.Play
         {
             Body=new Sculpture(name,parent,paint,size);
             chest=Body.Part("Chest"); chestBase=chest.localPosition;
+            FaceRig(name);
             if(name=="Ada")
             {
                 string[] weapons={"Blade","Spear","Bow","Dawn","StormBow"};
@@ -119,7 +123,7 @@ namespace Vetrisko.Play
                 }
             }
         }
-        public void Idle(V pos,V facing,float phase,float dt,float t)
+        public void Idle(V pos,V facing,float phase,float dt,float t,bool serving=false,bool nearby=false)
         {
             float dir=Ground.Heading(facing);
             yaw=dt==0?dir:LerpAngle(yaw,dir,1-Exp(-dt*5));
@@ -133,10 +137,14 @@ namespace Vetrisko.Play
             Body.Angle("WristL",-13,0,5);
             Body.Angle("WristR",-17,0,-4);
             Body.Angle("Braid",6*breath,4*breath);
+            Expression(t);
+            if(serving)Duty(t,nearby);
+            else if(work.gameObject.activeSelf)work.gameObject.SetActive(false);
         }
 
         public void Speak(float t,bool calm)
         {
+            Expression(t,true,calm);
             if(calm)return;
             float beat=Sin(t*2.7f), hand=SmoothStep(0,1,Clamp01(.17f+.78f*Sin(t*1.78f)));
             Body.Angle("Head",4*beat+2*Sin(t*6.86f),5*Sin(t+.7f));
@@ -151,6 +159,7 @@ namespace Vetrisko.Play
             {
                 Weapon?.Visible(false);Weapon=item;item.Visible(true);
             }
+            Expression(t,false,false,state.Battling?1:0);
             float speed=state.Motion.Length;
             run=MoveTowards(run,Clamp01(speed/5.4f),dt*8);
             phase+=dt*(2+Min(speed,10)*1.9f);

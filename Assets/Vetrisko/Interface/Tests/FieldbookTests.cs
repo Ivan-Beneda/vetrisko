@@ -144,7 +144,7 @@ namespace Vetrisko.Checks
                 Assert.That(a.Count(Item.Tonic),Is.EqualTo(tonics+1));
                 Click("selling");Click("slot-Tonic");Click("transact");
                 Assert.That(a.Count(Item.Tonic),Is.EqualTo(tonics));
-                foreach(var foe in a.Foes)if(foe.Source.Guard==Point.Spindle||foe.Source.Guard==Point.Bells)foe.Hp=0;
+                foreach(var foe in a.Foes)if(foe.Source.Guard==Point.Spindle||foe.Source.Guard==Point.Shaft||foe.Source.Guard==Point.Bells)foe.Hp=0;
                 Meet(Point.Spindle);Click("choice-Take");
                 Meet(Point.Mill);Click("choice-Solve");
                 yield return Shot("vanes",()=>story.Open(Panel.Vane),false,"press-0","press-2");
@@ -169,7 +169,10 @@ namespace Vetrisko.Checks
                 Click("save");
                 Assert.That(story.Page(0).Journey.Weapon,Is.EqualTo(Item.Pike));
                 foreach(var foe in a.Foes)if(foe.Source.Guard==Point.Tower)foe.Hp=0;
-                a.Mark(Point.Lock).Mark(Point.Farewell);
+                Meet(Point.Shaft);Click("choice-Seal");
+                Assert.That(a.Seals,Is.EqualTo(3));
+                Meet(Point.Lock);Click("choice-Open");
+                Meet(Point.Farewell);Click("choice-Listen");
                 Meet(Point.Tower);Click("choice-March");
                 yield return Shot("postcard",()=>story.Open(Panel.Finale),false,"epilogue","sheet-heading");
                 Click("epilogue");
@@ -201,6 +204,67 @@ namespace Vetrisko.Checks
                 Assert.That(rootVisualElement.Q<Label>("item-name").text,Does.Contain(Catalogue.Find(Item.Chime).En));
                 Click("slot-Chime");Click("use-item");
                 Assert.That(a.Charm,Is.EqualTo(Item.Chime));
+                // Fly the same eastern route twice. Flight input uses the real UI
+                // buttons and a deterministic fixed step instead of wall clock.
+                story.SetTouch(true);story.SetEnglish(false);
+                Meet(Point.Sail);Click("choice-Sail");
+                Assert.That(a.Flight.Course.Route,Is.EqualTo(Route.March));
+                Assert.That(story.CanWrite,Is.False);
+                Assert.That(a.Flight.Guided);
+                yield return Shot("chart",()=>story.Open(Panel.FlightLog),false,"air-route","air-play","air-help","air-calm");
+                bool wasCalm=story.Calm;Click("air-calm");Assert.That(story.Calm!=wasCalm);
+                Click("air-help");Assert.That(a.Flight.Guided,Is.False);
+                Click("air-play");
+                yield return Shot("flight",()=>story.Open(Panel.Soaring),true,
+                    "air-destination","air-cue","air-distance","air-progress","lane-0","lane-1","lane-2","air-gust","air-pause");
+                Click("lane-2");Assert.That(a.Flight.Trim,Is.EqualTo(1));
+                for(int i=0;i<180&&story.Current==Panel.Soaring;i++)story.AirStep(1f/30);
+                Assert.That(story.Current,Is.EqualTo(Panel.Drift));
+                yield return Shot("miss",()=>story.Open(Panel.Drift),false,"air-play","air-return");
+                Click("air-help");Click("air-play");
+                Assert.That(a.Flight.Retries,Is.EqualTo(1));
+                for(int i=0;i<180&&!a.Flight.Waiting;i++)story.AirStep(1f/30);
+                Assert.That(a.Flight.Waiting);
+                yield return Shot("wait",()=>story.Open(Panel.Soaring),true,"lane-0","lane-1","lane-2");
+                Click("air-pause");
+                float before=a.Flight.Distance;
+                story.AirStep(.1f);
+                Assert.That(a.Flight.Distance,Is.EqualTo(before));
+                story.SetTouch(false);story.SetEnglish(true);
+                yield return Shot("pause-air",()=>story.Open(Panel.AirBreak),false,"air-help","air-play");
+                Click("air-play");
+                for(int leg=0;leg<14&&story.Current==Panel.Soaring;leg++)
+                {
+                    var pilot=a.Flight;
+                    if(!pilot.Approach)Click("lane-"+(pilot.Next.Lane+1));
+                    int start=pilot.Mapped;
+                    bool fired=false;
+                    for(int i=0;i<333&&story.Current==Panel.Soaring&&pilot.Mapped==start;i++)
+                    {
+                        if(!fired&&pilot.Ready&&pilot.Window)
+                        {
+                            if(start==0)yield return Shot("stamp",()=>story.Open(Panel.Soaring),true,"air-gust","air-cue");
+                            Click("air-gust");fired=true;
+                        }
+                        story.AirStep(1f/30);
+                    }
+                }
+                Assert.That(story.Current,Is.EqualTo(Panel.Touchdown));
+                Assert.That(a.Flight.Stamps,Is.EqualTo(a.Flight.Course.Count));
+                yield return Shot("land",()=>story.Open(Panel.Touchdown),false,"air-play","air-route");
+                Click("air-play");
+                Assert.That(a.Marked(Point.Sail)&&story.CanWrite);
+                Assert.That(story.LastWrite,Is.EqualTo(Inscription.Written));
+                Assert.That(story.Page(0).Journey.Marked(Point.Sail));
+                Meet(Point.Home);Click("choice-GiveMap");
+                Assert.That(story.Current,Is.EqualTo(Panel.Dialogue));
+                Click("choice-Leave");
+                book.ShowInventory();Frames();Click("slot-Atlas");Click("use-item");
+                Assert.That(a.Charm,Is.EqualTo(Item.Atlas));
+                Meet(Point.Sail);Click("choice-WestRoad");
+                Assert.That(a.Flight.Course.Route,Is.EqualTo(Route.Hearth));
+                Click("air-return");Assert.That(a.Flight,Is.Null);
+                Assert.That(a.Ending,Is.EqualTo(Route.March));
                 Debug.Log("[UI check] session "+folder);
             }
             finally

@@ -407,9 +407,13 @@
 .passport .statusline .unity-label { white-space: normal; }
 .passport .hotkeys { right: var(--side); padding: 7px 12px 7px 21px; }
 .passport .hotkeys .mini { margin-right: 7px; }
+.passport .hotkeys .gust-gap { margin-right: 18px; }
 .passport .hint {
-    position: absolute; bottom: 88px; left: 20%; width: 60%;
-    background-color: rgba(10, 26, 29, .74); padding: 6px 12px;
+    position: absolute; bottom: 88px; left: 28%; width: 44%;
+    background-color: rgba(9, 26, 29, .94); padding: 7px 12px;
+    color: #fff3da; font-size: var(--body);
+    border-right-color: var(--metal); border-left-color: var(--metal);
+    border-right-width: 2px; border-left-width: 2px;
     white-space: normal; -unity-text-align: middle-center;
 }
 .passport .reach { position: absolute; left: 20%; width: 60%; bottom: 15%; align-items: center; }
@@ -430,7 +434,8 @@
 .passport .ink { position: absolute; top: 91px; right: var(--side); color: var(--paper); background-color: var(--wash); padding: 2px 6px; }
 .passport .hand { top: 0; left: 0; justify-content: center; align-items: center; }
 .passport.touch .reach { bottom: 73px; left: 23%; width: 54%; }
-.passport.touch .hint { bottom: 74px; left: 22%; width: 56%; }
+.passport.compact .hint { left: 18%; width: 64%; }
+.passport.touch .hint { bottom: 74px; left: 22%; width: 56%; font-size: var(--tiny); }
 .passport.touch .unity-button.act { min-height: 55px; }
 .passport.touch .instruments { bottom: 3px; }
 .passport.touch .news { top: 21%; max-width: 35%; }
@@ -512,6 +517,7 @@
 .passport .person-Tana { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Tana.png"); }
 .passport .person-Oto { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Oto.png"); }
 .passport .stamp-Chime { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphChime.png"); }
+.passport .stamp-Atlas { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphAtlas.png"); }
 .passport .person-Pavol { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Pavol.png"); }
 
 /* The brass vessels stay proportional to capacity. The arrow pair marks four litres. */
@@ -546,3 +552,74 @@
 .passport.short .postcard .dispatch { width: 64%; height: 97%; margin-left: 1.5%; }
 .passport.tall .postcard { justify-content: flex-end; align-items: center; }
 .passport.tall .postcard .dispatch { margin-left: 0; width: 96%; height: 72%; margin-bottom: 2%; }
+
+/* The flight has separate instruments. Keep the centre clear for the sail. */
+.passport .wind-ribbon {
+    position: absolute; top: var(--side); left: var(--side);
+    width: 406px; padding: 8px 26px 8px 21px;
+}
+.passport .air-place { font-size: var(--medium); white-space: normal; }
+.passport .air-metres { font-size: var(--medium); color: var(--glint); }
+.passport .air-call { font-size: var(--body); white-space: normal; color: var(--glint); }
+.passport .air-stamps { font-size: var(--tiny); margin-left: var(--gap); color: var(--quiet); }
+.passport .knots { height: 17px; }
+.passport .air-pause {
+    position: absolute; top: var(--side); right: var(--side);
+    min-width: 57px; height: 54px; margin: 0; border-radius: 27px;
+    background-color: var(--deep); border-color: var(--glint);
+}
+.passport .air-buttons {
+    position: absolute; bottom: var(--side); left: var(--side); right: var(--side);
+    flex-direction: row; align-items: flex-end; justify-content: space-between;
+}
+.passport .wing-key { min-width: 104px; min-height: 66px; padding: 8px; border-radius: 8px 8px 23px 23px; }
+.passport .wing-key.engaged {
+    background-color: #1b5653; border-color: var(--breath); border-bottom-width: 5px;
+}
+.passport .wing-key.aim {
+    background-color: var(--glint); color: var(--deep); border-color: var(--deep); border-width: 2px;
+}
+.passport .wing-key.aim.engaged {
+    background-color: var(--breath); border-bottom-width: 5px;
+}
+.passport .wing-key .air-tab {
+    display: none; position: absolute; top: -25px; width: 30px; height: 22px; left: 50%; margin-left: -15px;
+}
+.passport .wing-key.aim .air-tab, .passport .wing-key.stampable .air-tab { display: flex; }
+.passport .wing-key.engaged .air-tab { display: none; }
+.passport.compact .air-place { font-size: var(--body); }
+.passport.compact .wind-ribbon { width: 356px; }
+.passport .wing-key.air-boost { border-radius: 36px; border-width: 2px; min-height: 72px; }
+.passport .wing-key.stampable { background-color: var(--glint); color: var(--deep); border-color: var(--deep); }
+.passport.compact .wing-key { min-width: 83px; padding: 6px; min-height: 60px; }
+.passport.tall .wind-ribbon { width: auto; right: 78px; padding: 7px 21px 7px 16px; }
+.passport.tall .air-place, .passport.tall .air-metres { font-size: var(--body); }
+.passport.tall .air-call { font-size: var(--tiny); }
+.passport.tall .air-buttons .controls { flex-basis: 0; flex-grow: 3; }
+.passport.tall .wing-key { min-width: var(--tap); flex-basis: 0; flex-grow: 1; padding: 4px; white-space: normal; }
+.passport .air-screen { justify-content: center; align-items: center; background-color: var(--wash); }
+.passport .flight-sheet {
+    width: 92%; height: 87%; max-width: 882px; max-height: 448px;
+    padding: var(--inset); background-color: var(--ink);
+    background-image: url("project://database/Assets/Vetrisko/Interface/Press/Folio.png");
+    -unity-slice-bottom: 50; -unity-slice-top: 50; -unity-slice-left: 50; -unity-slice-right: 50;
+    border-color: var(--edge); border-width: 1px;
+}
+.passport .flight-columns { flex-grow: 1; flex-basis: 0; flex-direction: row; }
+.passport .flight-chart { width: 41%; margin-right: var(--side); border-right-color: var(--edge); border-right-width: 1px; padding-right: var(--side); }
+.passport .flight-title { font-size: var(--big); -unity-font-definition: var(--book); white-space: normal; }
+.passport .flight-route { font-size: var(--medium); color: var(--metal); white-space: normal; }
+.passport .flight-summary { font-size: var(--tiny); white-space: normal; }
+.passport .air-map { flex-grow: 1; min-height: 54px; flex-basis: 0; margin: 5px 0; overflow: hidden; }
+.passport .flight-instructions { flex-basis: 0; }
+.passport .flight-instructions .prose { margin-bottom: var(--gap); }
+.passport .air-switches, .passport .air-decide { flex-direction: row; flex-shrink: 0; }
+.passport .air-switches .unity-button, .passport .air-decide .unity-button { flex-basis: 0; padding: 6px 5px; }
+.passport .air-decide { margin-top: var(--gap); border-top-width: 1px; border-top-color: var(--edge); padding-top: var(--gap); }
+.passport.short .flight-sheet { width: 96%; height: 95%; padding: 12px; }
+.passport.short .flight-chart { width: 36%; }
+.passport.short .flight-title { font-size: var(--medium); }
+.passport.tall .flight-sheet { height: 94%; max-height: 742px; padding: 15px; }
+.passport.tall .flight-columns { flex-direction: column; }
+.passport.tall .flight-chart { width: 100%; height: 42%; margin: 0 0 7px 0; border-right-width: 0; padding-right: 0; }
+.passport.tall .flight-title { font-size: var(--medium); }

@@ -13,6 +13,7 @@ namespace Vetrisko
             Job.Hunt=>T("Hliadka v poliach","Field patrol"),
             Job.Archive=>T("Štyri listy","Four letters"),
             Job.Signal=>T("Otcov signál","Father’s signal"),
+            Job.Chart=>T("Mapa návratu","A map home"),
             _=>T("Skúška kruhu","Trial of the ring")
         };
 
@@ -34,6 +35,10 @@ namespace Vetrisko
                     if(!GateOpen) return Point.Lock;
                     if(Guarded(Point.Tower)) return Point.Tower;
                     return !Marked(Point.Farewell)?Point.Farewell:Point.Tower;
+                case Job.Chart:
+                    if(!Begun(job))return Point.None;
+                    if(Marked(Point.Sail))return Point.Home;
+                    return Following?Point.Shepherd:Point.Sail;
                 case Job.Signal:
                     if(Ending==Route.None)return Point.None;
                     if(!Marked(Point.Wheel))return Point.Wheel;
@@ -99,6 +104,13 @@ namespace Vetrisko
         public string Objective(Job job)
         {
             if(Done(job) && (job!=Job.Arena||!TrialRunning)) return job==Job.Valley?EndingName(Ending):T("Splnené","Complete");
+            if(job==Job.Chart)
+            {
+                if(!Begun(job))return T("Nájdi Pavla","Find Pavol");
+                if(Marked(Point.Sail))return T("Odovzdaj mapu Mile v Háji","Give the map to Mila in the Grove");
+                if(Following)return T("Pred odletom vráť kozu Tonovi","Bring the goat to Tono before flying");
+                return T("Nájdi krídlo pri rázcestí na hrebeni","Find the wing by the ridge waystone");
+            }
             if(job==Job.Signal)
             {
                 if(Ending==Route.None)return T("Rozhodni vo veži","Choose at the tower");
@@ -141,6 +153,17 @@ namespace Vetrisko
 
         public string Story(Job j)
         {
+            if(j==Job.Chart)
+            {
+                if(Done(j))return Homing()+T(
+                    " Na hrebeni ma čakajú ďalšie dve plátna. Medailón od Mily po poryve obnoví úskok a časť výdrže.",
+                    " Two more sails wait on the ridge. Mila’s locket readies my dodge and restores stamina after a gust.");
+                if(Marked(Point.Sail))return T("Všetky zákruty mám na plátne. Mila čaká pri dome na západnom okraji trhu.",
+                    "Every bend is on the cloth. Mila waits by the house on the west side of the market.");
+                if(!Begun(j))return T("Kto mi ešte môže ukázať cestu domov?","Who can still show me the road home?");
+                return FlightBrief()+T(" Pri rázcestí na hrebeni je plátenné krídlo. Zhora zakreslím brány a zanesiem mapu Mile.",
+                    " A canvas wing waits by the ridge waystone. I’ll trace the gates from above and take the map to Mila.");
+            }
             if(j==Job.Signal)
             {
                 if(Done(j))return Afterword();
@@ -189,6 +212,33 @@ namespace Vetrisko
             _=>T("Pri plese sa dodnes krúti malé koleso. Poháňa ho voda. Keby rozdeľovač začal pracovať sám, nikto z nás by už nemusel bývať vo veži. Ani ty, priateľu.",
                 "A little wheel still turns at the lake. Water drives it. If the splitter could move on its own, none of us would have to live in the tower. Not even you, my friend.")
         };
+        public string FlightBrief()=>Ending switch {
+            Route.Hearth=>T("Na západe zasypalo lom. Prvý voz s múkou musí prejsť ešte pred zotmením. Z výšky uvidíš zlaté zástavy baníkov. Sleduj ich až k mlynu.",
+                "A slide cut off the quarry in the west. The first flour cart must cross before dark. From above you can follow the miners’ gold banners to the mill."),
+            Route.March=>T("V peciach ešte horí. Tí, čo ostali v Háji, melú zrno ručne. Na východe sú staré mlynské kamene. Zástavy pastierov ti ukážu cestu cez pleso.",
+                "The kilns still burn. Those in the Grove grind by hand. Old millstones lie in the east. Follow the shepherds’ banners by the lake to chart a cart road."),
+            _=>T("Kým sa vietor strieda, vozári čakajú. Prepoj na mape západné a východné zástavy. Keď vzlietneš, uvidíš, kde sa môžu vozy stretnúť.",
+                "The carters wait for the wind to turn. Join the western and eastern banners on one map. From the air you’ll see where the carts can meet.")
+        };
+
+        string MillerReads()=>Ending switch {
+            Route.Hearth=>T("Ada! Pavol už nakladá múku. Aj cez ten zával sa dá prejsť? Ukáž mi, kde treba odbočiť.",
+                "Ada! Pavol is loading the flour. Can we get past the slide? Show me where to turn."),
+            Route.March=>T("Tono vraví, že našiel pri plese neporušený žarnov. Kadiaľ ho vieme doviezť bez toho, aby nám praskol na prvej skale?",
+                "Tono found a hand mill by the lake, still whole. Which way can we bring it back without breaking it on the first rock?"),
+            _=>T("Baníci čakajú na západe, pastieri na východe. Kam pošleme prvý voz? Daj, pozriem sa ti cez plece.",
+                "The miners wait in the west, the shepherds in the east. Where should we send the first cart? Let me see over your shoulder.")
+        };
+
+        public string Homing()=>Ending switch {
+            Route.Hearth=>T("Pavol si odtrhol roh mapy. Vraj mu stačí zákruta pri lome. Ostatné si pamätá z čias, keď ťa vozil na vreci múky. Toto si pripni. Na spiatočnej ceste ti pomôže vietor.",
+                "Pavol tore a corner off the map. Says he only needs the bend at the quarry. He remembers the rest from when you rode on a sack of flour. Pin this on for a tailwind."),
+            Route.March=>T("Pavol brúsi žarnov na nádvorí. Na rukoväť vyryl tvoje meno. A do tohto medailónu som ti zložila mapu, aby si trafila domov aj zo stráže.",
+                "Pavol is dressing the millstone in the yard. He carved your name on its handle. I folded your map into this locket so you can find your way home from the watch."),
+            _=>T("Oba vozy sa minuli pri našej studni. Prvý raz za sedem rokov sme videli všetkých pri jednom stole. Túto malú mapu si nechaj na pamiatku.",
+                "The two carts met at our well. For the first time in seven years we had everyone at one table. Keep this little map to remember it.")
+        };
+
         public string Afterword() => Ending switch {
             Route.March=>T("Pavol sa dotkne jazýčka zvončeka. „Keď budeš s Otom na stráži, zazvoň dvakrát. Dolu pri ručnom mlyne budem vedieť, že si v poriadku.“",
                 "Pavol touches the bell’s clapper. “When you’re on watch with Oto, ring twice. Down at the hand mill I’ll know you’re safe.”"),

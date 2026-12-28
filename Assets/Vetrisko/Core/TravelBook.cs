@@ -115,7 +115,7 @@ namespace Vetrisko
 
     public sealed partial class Adventure
     {
-        public bool SafeToRecord => !Battling && Hp>0 && Puzzle==Sequence.None &&
+        public bool SafeToRecord => Flight==null && !Battling && Hp>0 && Puzzle==Sequence.None &&
             Swing<=0 && Dash<=0 && Flinch<=0 && Shots.Count==0 && Foes.Count==Valley.Pack.Length;
 
         static void Vector(BinaryWriter w,V v){w.Write(v.X);w.Write(v.Z);}
@@ -174,26 +174,28 @@ namespace Vetrisko
                 Armour=(Item)r.ReadInt32(),Charm=(Item)r.ReadInt32(),Friend=(Ally)r.ReadInt32(),Ending=(Route)r.ReadInt32(),
                 Trials=r.ReadInt32(),PersonalBest=r.ReadSingle(),LastRun=r.ReadSingle()
             };
-            // 1.0 stored 22 items, 8 jobs and 34 places. New entries are appended, so
-            // older indices retain their meaning. Reject any mix of the two layouts.
+            // The chapter arrays are append-only. Preserve the 1.0 counts
+            // (22/8/34) and the 1.1 counts (23/9/37) as indivisible sets.
             int goods=r.ReadInt32();
-            bool legacy=goods==(int)Item.Chime;
-            int jobsCount=legacy?(int)Job.Signal:a.jobs.Length;
-            int marks=legacy?(int)Point.Wheel:a.flags.Length;
-            if((!legacy&&goods!=a.pack.Length)||!Fill(r,a.pack,StackCap,goods)||
+            bool first=goods==(int)Item.Chime,signal=goods==(int)Item.Atlas;
+            int jobsCount=first?(int)Job.Signal:signal?(int)Job.Chart:a.jobs.Length;
+            int marks=first?(int)Point.Wheel:signal?(int)Point.Sail:a.flags.Length;
+            if((!first&&!signal&&goods!=a.pack.Length)||!Fill(r,a.pack,StackCap,goods)||
                r.ReadInt32()!=a.skills.Length||!Fill(r,a.skills,TalentCap,a.skills.Length)||
                r.ReadInt32()!=jobsCount||!Fill(r,a.jobs,2,jobsCount)||
                !Fill(r,a.herbs,a.Time+96)||!Fill(r,a.rocks,a.Time+146))return null;
             if(r.ReadInt32()!=marks)return null;
             for(int i=0;i<marks;i++)a.flags[i]=r.ReadBoolean();
-            if(legacy)
+            if((uint)a.Focus>=jobsCount)return null;
+            if(first&&a.Ending!=Route.None)
             {
-                if((uint)a.Focus>=jobsCount)return null;
-                if(a.Ending!=Route.None)
-                {
-                    a.jobs[(int)Job.Signal]=1;
-                    if(a.Focus==Job.Valley)a.Focus=Job.Signal;
-                }
+                a.jobs[(int)Job.Signal]=1;
+                if(a.Focus==Job.Valley)a.Focus=Job.Signal;
+            }
+            if(signal&&a.Done(Job.Signal))
+            {
+                a.jobs[(int)Job.Chart]=1;
+                if(a.Focus==Job.Valley||a.Focus==Job.Signal)a.Focus=Job.Chart;
             }
             if(r.ReadInt32()!=a.Foes.Count)return null;
             foreach(var f in a.Foes)
@@ -232,6 +234,9 @@ namespace Vetrisko
                Marked(Point.Wheel)&&!Begun(Job.Signal)||Marked(Point.Beacon)&&!Marked(Point.Wheel)||
                Marked(Point.Father)&&!Marked(Point.Beacon)||Done(Job.Signal)!=Marked(Point.Father)||
                Count(Item.Chime)!=(Done(Job.Signal)?1:0))return false;
+            if(Begun(Job.Chart)!=Done(Job.Signal)||Focus==Job.Chart&&!Begun(Job.Chart)||
+               Marked(Point.Sail)&&!Done(Job.Signal)||Done(Job.Chart)&&!Marked(Point.Sail)||
+               Count(Item.Atlas)!=(Done(Job.Chart)?1:0))return false;
             if(Ending!=Route.None&&(!GateOpen||Guarded(Point.Tower)||!Marked(Point.Farewell)))return false;
             return true;
         }

@@ -29,7 +29,7 @@ namespace Vetrisko.Play
             var page=Sheet(T("Denník","Journal"),"",true);
             TwoPages(page,out var index,out var content);
             int complete=0;
-            Job lastJob=A.Begun(Job.Signal)?Job.Signal:Job.Arena;
+            Job lastJob=A.Begun(Job.Chart)?Job.Chart:A.Begun(Job.Signal)?Job.Signal:Job.Arena;
             for(Job j=Job.Valley;j<=lastJob;j++)if(A.Done(j))complete++;
             Text(index,T("ÚLOHY   ","JOBS   ")+complete+" / "+((int)lastJob+1),"eyebrow padded");
             for(Job j=Job.Valley;j<=lastJob;j++)

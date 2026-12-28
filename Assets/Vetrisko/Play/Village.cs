@@ -182,14 +182,7 @@ namespace Vetrisko.Play
                 {
                     Vector3 p=crown+new Vector3(width*timber.Next(-.46f,.46f),-.08f,depth*timber.Next(-.28f,.28f));
                     float h=timber.Next(3.35f,8.38f);
-                    timber.Trunk(p,p+Vector3.up*(h*.57f),.135f,.092f,5,0x714734);
-                    float twist=timber.Next(-1,1);
-                    for(int j=0;j<3;j++)
-                    {
-                        float b=.22f+.19f*j;
-                        timber.Trunk(p+Vector3.up*(h*b),p+Vector3.up*(h*(b+.46f)),
-                            h*(.204f-.033f*j),0,6,j==2?0x457568:j==1?0x315e58:0x24434d,twist+j*.43f,.34f);
-                    }
+                    Spruce(timber,p,h,false,true);
                 }
             }
             Holm(49,-89,17,7,14,.14f);
@@ -217,13 +210,13 @@ namespace Vetrisko.Play
             stone.Trunk(baseLamp+Vector3.up*7.34f,baseLamp+Vector3.up*8.15f,.12f,.043f,6,0xffc15d);
             stone.Flag(baseLamp+Vector3.up*8,Vector3.right*.73f,-.79f,0xcd2c20);
             art.Put("Far bank and signal lamp",islands,stone,art.Wood);
-            art.Put("Ferry pines",islands,timber,art.Leaf);
+            art.Plant("Ferry pines",islands,timber,art.Reed);
             art.Put("Sun on the water",islands,shine,art.Light);
         }
 
         void VillageLife(Vector3 eye,float t,bool lean)
         {
-            bool lake=eye.z<6&&eye.x>10;
+            bool lake=eye.y>7||eye.z<6&&eye.x>10;
             if(islands.gameObject.activeSelf!=lake)islands.gameObject.SetActive(lake);
             bool near=(eye-new Vector3(-3,0,-16)).sqrMagnitude<(lean?74*74:113*113);
             if(village.gameObject.activeSelf!=near)village.gameObject.SetActive(near);

@@ -37,9 +37,14 @@ def portrait(name,output,samples):
     scene.render.use_stamp_scene=False
     faces=actor(name).in_scene(scene)
     center=Vector((0,.005,1.473 if name in ('Iva','Ada') else 1.441))
+    head=next(obj for obj in faces if obj.name.endswith('__Head'))
     for piece in faces:
-        if piece.name.endswith('__Head'):
-            piece.rotation_euler.z=radians(7 if name=='Ada' else -6)
+        if piece.name.endswith('__Work'):
+            piece.hide_render=True
+        if piece.name.split('__')[-1] in ('Eyes','Look','Brows','Mouth','Braid'):
+            piece.parent=head
+            piece.location-=head.location
+    head.rotation_euler.z=radians(7 if name=='Ada' else -6)
     def aim(obj,pos):
         obj.location=Vector(pos)
         obj.rotation_euler=(center-obj.location).to_track_quat('-Z','Y').to_euler()

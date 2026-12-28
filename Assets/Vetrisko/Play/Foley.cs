@@ -16,8 +16,8 @@ namespace Vetrisko.Play
             foley=new Foley(transform);
             Feedback+=Sound;
         }
-        void Sound(Signal cue) => foley.Play(cue,State.Pos,Effects);
-        partial void MusicStep(float dt) => foley.Update(State,Current,dt,Music);
+        void Sound(Signal cue) => foley.Play(cue,State.Flight?.Position??State.Pos,Effects);
+        partial void MusicStep(float dt) => foley.Update(State,Current,dt,Music,Effects);
         partial void TearDownSound()
         {
             Feedback-=Sound;
@@ -31,6 +31,7 @@ namespace Vetrisko.Play
         readonly AudioSource[] score=new AudioSource[4];
         readonly AudioSource[] voices=new AudioSource[12];
         readonly AudioClip[] clips;
+        readonly AudioSource wing;
         readonly AudioClip[] bells=new AudioClip[4];
         readonly double[] last;
         readonly System.Random noise=new System.Random(76331);
@@ -49,6 +50,7 @@ namespace Vetrisko.Play
         public Foley(Transform parent)
         {
             root=Ground.Node("Soundscape",parent);
+            wing=Add("Wind under the sail");wing.loop=true;
             string[] names={"the-grove","the-ridge","the-stag","free-wind"};
             for(int i=0;i<4;i++)
             {
@@ -68,8 +70,20 @@ namespace Vetrisko.Play
                 last[i]=-1;
             }
         }
-        public void Update(Adventure state,Panel screen,float dt,float volume)
+        public void Update(Adventure state,Panel screen,float dt,float volume,float effects)
         {
+            var air=state.Flight;
+            bool flying=screen==Panel.Soaring&&air!=null;
+            float speed=flying?Clamp01(air.Speed/15):0;
+            if(flying)
+            {
+                if(!wing.clip)wing.clip=Slipstream();
+                if(!wing.isPlaying&&effects>0)wing.Play();
+                wing.panStereo=Clamp(air.Sway*.012f,-.21f,.21f);
+                wing.pitch=.74f+.54f*speed;
+            }
+            wing.volume=MoveTowards(wing.volume,(flying?.105f+.38f*speed:0)*effects,dt*1.72f);
+            if(wing.isPlaying&&wing.volume<.001f&&(!flying||effects<=0))wing.Stop();
             if(state.Battling) hold=3.1f;
             else hold=Max(0,hold-dt);
             int next=screen==Panel.Cover?0:screen==Panel.Finale?3:hold>0?2:
@@ -79,7 +93,7 @@ namespace Vetrisko.Play
                 if(next==3 || !score[next].isPlaying)score[next].Play();
                 previous=next;
             }
-            float dip=screen==Panel.Walk||screen==Panel.Cover||screen==Panel.Finale?1:.53f;
+            float dip=screen==Panel.Walk||screen==Panel.Cover||screen==Panel.Finale||flying?1:.53f;
             for(int i=0;i<score.Length;i++)
             {
                 var a=score[i];
@@ -151,9 +165,34 @@ namespace Vetrisko.Play
             clip.SetData(pcm,0);
             return clip;
         }
+        // Two moving averages of the same noise make the cloth hiss and the
+        // lower buffeting. The crossfade spans the same samples at both ends.
+        static AudioClip Slipstream()
+        {
+            const int count=SampleRate*4,overlap=SampleRate/2;
+            var raw=new float[count+overlap];
+            var stream=new System.Random(27389);
+            float low=0,mid=0,pressure=0;
+            for(int i=0;i<raw.Length;i++)
+            {
+                float n=(float)stream.NextDouble()*2-1;
+                low+=(n-low)*.043f;
+                mid+=(n-mid)*.224f;
+                pressure+=((float)stream.NextDouble()-.5f-pressure)*.00047f;
+                float air=Clamp(.74f+pressure*16,.43f,1.27f);
+                raw[i]=Clamp((1.37f*low+.39f*(mid-low))*air,-.86f,.86f);
+            }
+            var loop=new float[count];
+            for(int i=0;i<count;i++)loop[i]=i<overlap?Lerp(raw[i+count],raw[i],SmoothStep(0,1,(float)i/overlap)):raw[i];
+            var clip=AudioClip.Create("Canvas in the wind",count,1,SampleRate,false);
+            clip.SetData(loop,0);
+            return clip;
+        }
+
         static float BellPitch(int index) => index switch {0=>391,1=>477,2=>593,_=>730};
         public void Dispose()
         {
+            if(wing){wing.Stop();if(wing.clip)UnityEngine.Object.Destroy(wing.clip);}
             foreach(var v in voices)if(v)v.Stop();
             foreach(var c in clips)if(c)UnityEngine.Object.Destroy(c);
             foreach(var c in bells)if(c)UnityEngine.Object.Destroy(c);

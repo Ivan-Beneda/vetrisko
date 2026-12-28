@@ -19,7 +19,7 @@ namespace Vetrisko
     {
         internal readonly bool[] flags=new bool[Valley.Places.Length];
         internal readonly float[] herbs=new float[Valley.Herbs.Length], rocks=new float[Valley.Ores.Length];
-        internal readonly int[] jobs=new int[(int)Job.Signal+1];
+        internal readonly int[] jobs=new int[(int)Job.Chart+1];
         public bool Marked(Point point) => flags[(int)point];
         public bool Begun(Job job) => job==Job.Valley||jobs[(int)job]>0;
         public bool Done(Job job) => jobs[(int)job]==2;
@@ -64,6 +64,7 @@ namespace Vetrisko
             if(id==Point.Wheel) return Ending!=Route.None;
             if(id==Point.Beacon) return Marked(Point.Wheel)&&!Marked(Point.Beacon);
             if(id==Point.Father) return Marked(Point.Beacon);
+            if(id==Point.Sail) return Done(Job.Signal);
             if(id==Point.Farewell) return !Guarded(Point.Tower);
             if(pl.IsCache||pl.IsLetter||id==Point.Spindle||id==Point.Goat) return !Marked(id);
             if(id==Point.Courier) return !Marked(id);
@@ -82,6 +83,7 @@ namespace Vetrisko
         }
         public UseTarget Nearest()
         {
+            if(Flight!=null)return default;
             UseTarget target=default;
             float best=TalkDistance*TalkDistance+.001f;
             foreach(Place p in Valley.Places)

@@ -26,11 +26,11 @@ namespace Vetrisko.Play
             Part("Počas boja sleduj červenú stopu útoku. Ustúp z nej alebo sa obráť k útočníkovi a vykry úder v poslednej chvíli. Tri rýchle údery vytvoria sériu. Poryv zasiahne všetkých nablízku.",
                  "Look for the red attack marks. Evade them or face your attacker and guard just before impact to parry. Chain three quick strikes together. A gust can hit a whole group.");
             Chapter("Klávesnica a myš","Keyboard and mouse");
-            Part("WASD  chôdza     Shift  beh     F  akcia\nMyš vpravo a ťah  kamera     Koliesko  vzdialenosť\nQ, E alebo šípky  obzeranie     G  za chrbát\nZ alebo ľavé tlačidlo  útok     C  kryt     Medzerník  úskok\nR  poryv     H  liek     Tab  zbraň     Ctrl  zamerať\nI  batoh     J  denník     K  talenty     M  mapa\nEsc  späť alebo pauza     1 až 4  odpovede",
-                 "WASD  walk     Shift  run     F  interact\nRight drag  look     Wheel  distance\nQ, E or arrows  look     G  centre camera\nZ or left click  attack     C  guard     Space  evade\nR  gust     H  heal     Tab  weapon     Ctrl  lock on\nI  pack     J  journal     K  talents     M  map\nEsc  back or pause     1 to 4  replies");
+            Part("WASD – chôdza · Shift – beh · F – akcia\nŤah pravým tlačidlom – kamera · Koliesko – vzdialenosť\nQ, E alebo šípky – obzeranie · G – za chrbát\nZ alebo ľavé tlačidlo – útok · C – kryt · Medzerník – úskok\nR – Poryv · H – liek · Tab – zbraň · Ctrl – zamerať\nI – batoh · J – denník · K – talenty · M – mapa\nEsc – späť alebo pauza · 1 až 4 – odpovede",
+                 "WASD – walk · Shift – run · F – interact\nRight drag – look · Wheel – distance\nQ, E or arrows – look · G – centre camera\nZ or left click – attack · C – guard · Space – evade\nR – Gust · H – heal · Tab – weapon · Ctrl – lock on\nI – pack · J – journal · K – talents · M – map\nEsc – back or pause · 1 to 4 – replies");
             Chapter("Ovládač","Gamepad");
-            Part("Ľavá páčka  chôdza     Pravá  kamera     LT  beh\nA  akcia     B  úskok     X  poryv     RT  útok\nLB  kryt     RB  zbraň     Stlač pravú páčku  zamerať\nKríž  hore liek, dole kamera, vľavo batoh, vpravo denník\nView  mapa     Menu  prestávka",
-                 "Left stick  walk     Right stick  look     LT  run\nA  interact     B  evade     X  gust     RT  attack\nLB  guard     RB  weapon     Right stick click  lock\nD-pad  up heal, down centre, left pack, right journal\nView  map     Menu  pause");
+            Part("Ľavá páčka – chôdza · Pravá – kamera · LT – beh\nA – akcia · B – úskok · X – Poryv · RT – útok\nLB – kryt · RB – zbraň · Stlač pravú páčku – zamerať\nKríž – hore liek, dole kamera, vľavo batoh, vpravo denník\nView – mapa · Menu – prestávka",
+                 "Left stick – walk · Right stick – look · LT – run\nA – interact · B – evade · X – Gust · RT – attack\nLB – guard · RB – weapon · Right stick click – lock\nD-pad – up heal, down centre, left pack, right journal\nView – map · Menu – pause");
             Chapter("Na dotyk","Touch");
             Part("Zapni dotykové ovládanie v nastaveniach. Vľavo ťahaj páčku. Pri okraji sa rozbehneš. Potiahni prázdnu časť obrazovky na otočenie. Tlačidlá útoku a krytu môžeš podržať.",
                  "Enable touch in Settings. Drag the stick on the left, right to the edge to run. Swipe on empty ground to look around. Hold attack or guard to keep going.");
@@ -41,6 +41,14 @@ namespace Vetrisko.Play
                     "Open the sluices on the south shore. Choose a source, then a destination. Water pours until one vessel is empty or the other full. Hints adapt to your moves.");
                 Part("Na hrebeni stoj v zlatom kruhu, kým sa neozve zvon. Pri úskoku nestratíš získaný čas. Druhý úder a porážka všetkých štyroch strážcov uvoľnia cestu.",
                     "On the ridge, stand in the gold ring until the bell rings. Dodging keeps your progress. Ring it twice and defeat all four sentries to clear the way.");
+            }
+            if(A.Done(Job.Signal))
+            {
+                Chapter("Mapa návratu","A map home");
+                Part("Pavlovo krídlo nájdeš pri rázcestí na hrebeni. Zvoľ smer na obrazovke, klávesom A, S, D alebo tlačidlom LB, Y, RB. Dráhu zmeníš jedným stlačením. Zlatá šípka ukáže, čo treba stlačiť.",
+                    "Pavol’s wing is by the ridge waystone. Tap a direction or use A, S, D or LB, Y, RB. The wing holds the chosen lane. A gold arrow points out the next input.");
+                Part("Poryv v správnej dráhe na posledných 12 metroch pred značkou pridá pečiatku. Použi R, medzerník alebo X na ovládači. V pauze môžeš zapnúť pomoc a pokojnú kameru. Ukladanie sa obnoví na lúke.",
+                    "Use Gust in the correct lane during the last 12 m to earn a stamp. Press R, Space or X on a gamepad. Pause for assist and calm camera. Saving resumes in the meadow.");
             }
             Chapter("Ukladanie","Saving");
             Part("Pri úspešnom zápise sa zobrazí Uložené. V súboji a počas skúšky sa ukladanie odloží. Webová hra a hra pre Windows majú samostatné zápisy. Prehliadač ich môže zmazať pri vyčistení údajov alebo po zatvorení súkromného okna.",

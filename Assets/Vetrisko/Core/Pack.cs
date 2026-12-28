@@ -55,7 +55,10 @@ namespace Vetrisko
             new Goods(Item.Journal,Gear.Quest,0,0,"List správcovi","A letter to the steward","Zozbieraj štyri a zájdi za Teou do Hája.","Bring four letters to Tea in the Grove."),
             new Goods(Item.Chime,Gear.Charm,4,0,"Zvonček z priesmyku","Pass bell",
                 "Úspešné odrazenie útoku obnoví poryv a vylieči 12 zdravia.",
-                "A successful parry readies your gust and restores 12 health.")
+                "A successful parry readies your gust and restores 12 health."),
+            new Goods(Item.Atlas,Gear.Charm,0,0,"Mapa v medailóne","Map locket",
+                "Poryv obnoví úskok a vráti 24 bodov výdrže.",
+                "Gust readies your dodge and restores 24 stamina.")
         };
         public static Goods Find(Item id) => All[(int)id];
         public static readonly Item[] Shop = {

@@ -31,7 +31,7 @@ namespace Vetrisko
         Village, Quarry, Forest, Ridge, Lake, Goat,
         NoteVillage, NoteQuarry, NoteForest, NoteLake,
         BoxRoof, BoxShed, BoxRuin, BoxLake, BoxBridge, BoxPeak,
-        Wheel, Beacon, Father
+        Wheel, Beacon, Father, Sail
     }
 
     public enum Breed { Hound, Moth, Warden, Hart }
@@ -39,13 +39,13 @@ namespace Vetrisko
     public enum Route { None, Hearth, March, Free }
     public enum Ally { None, Kestrel, Fox }
     public enum Talent { Heart, Steel, Stride, Gale }
-    public enum Job { Valley, Rescue, Medicine, Herd, Prospect, Hunt, Archive, Arena, Signal }
+    public enum Job { Valley, Rescue, Medicine, Herd, Prospect, Hunt, Archive, Arena, Signal, Chart }
     public enum Sequence { None, Vanes, Bells, Water }
     public enum Gear { None, Weapon, Armour, Charm, Use, Material, Quest }
     public enum Item
     {
         Empty, Knife, Pike, Bow, Foil, StormBow, Coat, Mail, Cloak, Amber, Feather, Compass,
-        Tonic, Soup, Salt, Plant, Rock, Plume, Cog, Shaft, Key, Journal, Chime
+        Tonic, Soup, Salt, Plant, Rock, Plume, Cog, Shaft, Key, Journal, Chime, Atlas
     }
 
     public readonly struct Place
@@ -126,7 +126,8 @@ namespace Vetrisko
             new Place(Point.BoxPeak,-20,88,"Odkaz kartografov","Cartographers' cache"),
             new Place(Point.Wheel,77,-54,"Vodné koleso","Water wheel"),
             new Place(Point.Beacon,14,91,"Strážny zvon","Watch bell"),
-            new Place(Point.Father,14,98,"Pavol • Adin otec","Pavol • Ada’s father")
+            new Place(Point.Father,14,98,"Pavol • Adin otec","Pavol • Ada’s father"),
+            new Place(Point.Sail,10,73,"Plátenné krídlo","Canvas wing")
         };
         public static Place At(Point id) => Places[(int)id];
 

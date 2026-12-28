@@ -91,7 +91,7 @@ namespace Vetrisko
 
         public void Tick(float seconds,Intent input)
         {
-            if(seconds<=0||float.IsNaN(seconds)||Puzzle!=Sequence.None) return;
+            if(seconds<=0||float.IsNaN(seconds)||Puzzle!=Sequence.None||Flight!=null) return;
             seconds=MathF.Min(.16f,seconds);
             int steps=(int)MathF.Ceiling(seconds*60);
             for(int i=0;i<steps;i++)
@@ -260,6 +260,12 @@ namespace Vetrisko
         void Gust()
         {
             GaleWait=WindCooldown;
+            if(Charm==Item.Atlas)
+            {
+                Stamina=MathF.Min(StaminaMax,Stamina+24);
+                DodgeWait=0;
+                Emit(Cue.Echo,Pos,T("Medailón  ·  úskok pripravený","Locket  ·  dodge ready"));
+            }
             Emit(Cue.Blast,Pos);
             Shots.RemoveAll(s=>!s.Friendly && (s.Pos-Pos).Sq<49);
             foreach(Foe f in Foes)

@@ -1,5 +1,5 @@
 VETRISKO   /   KAM SA STRATIL VIETOR
-Windows x64   ·   Slovenčina a angličtina   ·   1.1.0
+Windows x64   ·   Slovenčina a angličtina   ·   1.2.0
 
 Rozbaľ celý archív a otvor Vetrisko.exe. Vytvor si cestu na jednej z troch strán.
 Zájdi s Adou za mlynárkou Milou do Hája. Zastavil sa mlyn a otec sa nevrátil.
@@ -24,6 +24,16 @@ nájdi vodné koleso. Klávesmi 1 až 3 vyber nádobu s vodou a potom cieľ.
 Pri zvone stoj na zlatej platni. Keď uskočíš, jej náboj sa zachová.
 Na oboch platniach musí zaznieť zvon. V boji zostaň v obvode značiek.
 Po výprave nájdeš v batohu nový prívesok. Rozhodnutie vo veži ostáva.
+
+Po stretnutí s otcom pribudne do denníka Mapa návratu. Pri rázcestí na
+hrebeni nájdi plátenné krídlo. Prvú trasu určí tvoje rozhodnutie vo veži.
+Vo vzduchu stlač A vľavo, S do stredu alebo D vpravo. Kláves nemusíš držať.
+Šípka označí dráhu k ďalšej značke. V správnej dráhe použi R alebo medzerník
+na posledných 12 metroch pred značkou a získaš pečiatku. Sú dobrovoľné.
+P alebo Esc pozastaví let. Zapni pomoc, ak chceš viac času na zmenu dráhy.
+Pri chybe zopakuješ iba posledný úsek. Pristátie je automatické. Záznam
+letu sa neukladá. Po pristátí prejdi na lúku a doruč mapu Mile do Hája.
+Pri stožiari si potom vieš vyskúšať všetky tri trasy.
 
 VETRISKO   /   WHERE THE WIND WENT
 
@@ -51,12 +61,22 @@ Stand on the golden plate at the watch bell. You can step away to dodge
 without losing its charge. Sound both plates and defeat the sentries
 inside the marked boundary. Look in your pack for a new charm.
 
+After the reunion, follow A map home in the journal to the canvas wing
+near the ridge waystone. The tower decision determines your first route.
+In flight tap A for left, S for centre or D for right. The wing holds
+the chosen lane. An arrow points to the lane needed for the next mark.
+Once lined up, use R or Space in the last 12 m to earn an optional stamp.
+Press P or Esc to pause. Assist gives you more time to steer. If you miss,
+retry just that leg. The wing lands by itself. Mid-flight progress stays
+in memory only. Step into the meadow after landing, deliver the map to
+Mila in the Grove and revisit the mast to fly any of the three routes.
+
 Pozície ostávajú v zariadení. Windows a web používajú vlastné samostatné
 úložiská. Hra nevyžaduje prihlásenie.
 Progress stays on this device. The Windows and browser editions save
 separately. No account is needed.
 
-Hra načíta pozície z 1.0.0. Nový zápis potrebuje 1.1.0.
-Version 1.1.0 loads saves from 1.0.0. New saves require 1.1.0.
+Hra načíta pozície z 1.0.0 aj 1.1.0. Nový zápis potrebuje 1.2.0.
+Version 1.2.0 loads saves from 1.0.0 and 1.1.0. New saves require 1.2.0.
 
 Zdroje a licencie / Credits and licences    CREDITS.md

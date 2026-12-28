@@ -194,6 +194,9 @@ namespace Vetrisko.Play
                 case Panel.Credits: Credits();break;
                 case Panel.Finale: Finale();break;
                 case Panel.Walk: WalkPanel();break;
+                case Panel.Soaring: Cockpit();break;
+                case Panel.FlightLog: case Panel.AirBreak: case Panel.Drift: case Panel.Touchdown:
+                    FlightSheet(panel);break;
                 case Panel.Dialogue: Conversation();break;
                 case Panel.Rest: Rest();break;
                 case Panel.Water: WaterLock();break;
@@ -207,11 +210,13 @@ namespace Vetrisko.Play
             }
             BrowserHints.Show(game);
             if(walk)BrowserHints.Read(A.Objective(A.Focus));
+            else if(panel==Panel.Soaring)speakHeading=false;
             else
             {
                 spokenPage=panel switch {
                     Panel.Cover=>"Vetrisko",
                     Panel.Water=>WaterPrompt(),
+                    Panel.FlightLog=>(desk.Q<L>("sheet-heading")?.text??"")+"  "+(desk.Q<L>("first-mark")?.text??""),
                     Panel.Dialogue=>(desk.Q<L>("speaker")?.text??"")+"  "+(desk.Q<L>("words")?.text??""),
                     _=>desk.Q<L>("sheet-heading")?.text??""
                 };
@@ -219,7 +224,7 @@ namespace Vetrisko.Play
             }
             last=panel;
             showing=false;
-            if(!walk)
+            if(!walk&&panel!=Panel.Soaring)
             {
                 var wanted=string.IsNullOrEmpty(restore)?null:desk.Q<B>(restore);
                 Select(wanted!=null&&wanted.enabledInHierarchy?wanted:primary??first);
@@ -246,6 +251,7 @@ namespace Vetrisko.Play
             if(width!=Screen.width||height!=Screen.height)SetScale();
             if(Root==null)return;
             if(game.Current==Panel.Walk)RefreshWalking(dt);
+            else if(game.Current==Panel.Soaring)RefreshAir();
             else if(game.Current==Panel.Cover)TurnSails(dt);
             else if(game.Current==Panel.Water)WaterFlow(dt);
             else if(game.Current==Panel.Dialogue&&dialogueArea!=null)

@@ -1,5 +1,6 @@
 """Architecture and props of the wind valley. The road approaches each door from +Z."""
 from forge import *
+from joinery import joinery, millwalk
 
 LIME='e9c791'
 PLASTER='ffe6b7'
@@ -74,6 +75,7 @@ def house(name):
     b.block((w*.574,h+.778,-d*.322),(.607,3.14,.696),STONE)
     b.block((w*.574,h+2.358,-d*.322),(.744,.249,.833),PEBBLE)
     b.block((w*.574,h+2.506,-d*.322),(.494,.149,.573),INK)
+    joinery(b,name,w,d,h)
     if home:
         b.pipe([(0,h+.869,d),(0,h+.869,d+.118)],.399,DARK,10)
         b.pipe([(0,h+.869,d+.115),(0,h+.869,d+.134)],.306,LIGHT,10)
@@ -116,6 +118,7 @@ def windmill():
     b.prism([(0,12.413,0),(1.886,12.408,.076),(1.124,12.056,.035),(1.757,11.752,.071),(0,11.77,0)],(0,0,.086),RED)
     door(b,0,3.224)
     b.pipe([(0,7.296,1.92),(0,7.296,3.682)],.36,WOOD,12)
+    millwalk(b)
     sail=m.part('Axle',(0,7.296,3.516))
     p=sail.center
     sail.pipe([p-Z*.21,p+Z*.348],.497,INK,12)

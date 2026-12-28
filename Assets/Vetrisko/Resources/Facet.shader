@@ -6,17 +6,23 @@ Shader "Vetrisko/Facet"
         _Glow ("Unlit mix", Range(0,1)) = 0
         _Wind ("Breeze", Float) = 0
         _Cut ("Camera cutaway", Range(0,1)) = 0
+        _Cull ("Face culling", Float) = 2
+        _Study ("Reflected light", Float) = 0
+        _Paper ("Surface plate", 2D) = "gray" {}
     }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
+        Cull [_Cull]
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float4 _Tint;
-            float _Glow, _Wind, _Cut;
+            float _Glow, _Wind, _Cut, _Cull;
+            float _Study;
         CBUFFER_END
         float4 _VetriskoFocus;
+        TEXTURE2D(_Paper); SAMPLER(sampler_Paper);
         struct Shape
         {
             float4 vertex : POSITION;
@@ -28,7 +34,8 @@ Shader "Vetrisko/Facet"
         float3 Breathe(Shape v)
         {
             float3 p=TransformObjectToWorld(v.vertex.xyz);
-            float beat=dot(p.xz,float2(.4,.13)) + _Time.y*1.95;
+            float beat=dot(p.xz,float2(.53,.19)) + _Time.y*1.86;
+            beat+=.64*sin(.34*p.z-.13*p.x+_Time.y*.76);
             p.xz+=float2(.85,.21)*_Wind*v.uv.y*(sin(beat)+.34*sin(beat*2.7));
             return p;
         }
@@ -53,6 +60,7 @@ Shader "Vetrisko/Facet"
                 half3 normal : TEXCOORD1;
                 half3 color : TEXCOORD2;
                 half fade : TEXCOORD3;
+                half leaf : TEXCOORD4;
             };
             Brush Vert(Shape v)
             {
@@ -61,6 +69,7 @@ Shader "Vetrisko/Facet"
                 o.clip=TransformWorldToHClip(o.pos);
                 o.normal=TransformObjectToWorldNormal(v.normal);
                 o.fade=_Cut;
+                o.leaf=_Cull<1?v.uv.x:0;
                 if(_Cut<-1.5 && _VetriskoFocus.w>0)
                 {
                     float2 rayToHero=_VetriskoFocus.xz-_WorldSpaceCameraPos.xz;
@@ -111,6 +120,33 @@ Shader "Vetrisko/Facet"
                 half3 rgb=i.color*(hemi+min(sun.color,half3(2.6,2.1,1.7))*.827h*direct);
                 half rim=1-saturate(dot(n,normalize(GetWorldSpaceViewDir(i.pos))));
                 rgb+=.157h*rim*rim*saturate(dotSun+.42h)*half3(1,.69,.32);
+                // Transmitted light through leaves and a warm edge against the sky.
+                if(i.leaf>.5)
+                {
+                    half light=saturate(dot(normalize(i.pos-_WorldSpaceCameraPos),sun.direction));
+                    half hot=light*light*light*light*(.27h+.73h*sun.shadowAttenuation);
+                    rgb+=i.color*half3(.24,.21,.17)+half3(.209,.112,.018)*hot;
+                }
+                if(_Study>.5h)
+                {
+                    // A soft key from the player's side. It lifts a face in shade
+                    // but retains the direction of the evening sun and the brim shadow.
+                    half3 view=normalize(GetWorldSpaceViewDir(i.pos));
+                    half3 bounce=normalize(view+half3(.321,.524,.071));
+                    half plane=saturate(dot(n,bounce));
+                    half3 warm=i.color*(half3(.38,.343,.412)+half3(.705,.679,.573)*plane);
+                    rgb=lerp(rgb,warm,.59h);
+                }
+                else if(_Study<-.5h)
+                {
+                    float horiz=abs(n.x)>abs(n.z)?i.pos.z:i.pos.x;
+                    float2 grain=float2(horiz,i.pos.y+.176*i.pos.z);
+                    half3 timber=SAMPLE_TEXTURE2D(_Paper,sampler_Paper,grain*float2(.091,.727)).rgb;
+                    half3 slates=SAMPLE_TEXTURE2D(_Paper,sampler_Paper,i.pos.xz*.281).rgb;
+                    half shingles=smoothstep(.35h,.72h,n.y);
+                    half wear=(timber.r-.5h)*.283h+(timber.g-.53h)*.248h;
+                    rgb*=1+lerp(wear,wear*.49h+(slates.b-.54h)*.241h,shingles);
+                }
                 rgb=lerp(rgb,i.color,_Glow);
                 // The haze is strongest towards the sun. Near silhouettes stay crisp.
                 float3 viewing=i.pos-_WorldSpaceCameraPos;

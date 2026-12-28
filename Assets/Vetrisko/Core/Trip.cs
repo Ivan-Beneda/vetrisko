@@ -7,7 +7,7 @@ using System.Linq;
 
 namespace Vetrisko
 {
-    internal enum ActionKind { Step, Learn, Wear, Meet, Camp, Harvest, Cache, Symbol, Ferry, Epilogue }
+    internal enum ActionKind { Step, Learn, Wear, Meet, Camp, Harvest, Cache, Symbol, Ferry, Epilogue, Glide }
     internal readonly struct Request
     {
         public readonly ActionKind Kind;
@@ -42,6 +42,7 @@ namespace Vetrisko
             }
             if(play.Count(Item.Mail)>0 && play.Armour!=Item.Mail)
                 yield return new Request(ActionKind.Wear,(int)Item.Mail);
+            if(play.Done(Job.Signal))yield break;
             if(play.Count(Item.Compass)>0 && play.Charm!=Item.Compass)
                 yield return new Request(ActionKind.Wear,(int)Item.Compass);
             else if(play.Count(Item.Amber)>0 && play.Charm==Item.Empty)
@@ -125,7 +126,7 @@ namespace Vetrisko
         }
 
         // Waypoints are separated from movement so each player supplies its own inputs and UI.
-        public IEnumerable<Request> Walk(bool quick,Route ending=Route.None)
+        public IEnumerable<Request> Walk(bool quick,Route ending=Route.None,bool chart=false)
         {
             if(ending==Route.None)ending=quick?Route.March:Route.Free;
             if(quick&&ending==Route.Free)throw new ArgumentException("The letters are required for this ending");
@@ -145,6 +146,15 @@ namespace Vetrisko
             yield return new Request(ActionKind.Epilogue);
             foreach(var next in SignalRoute())yield return next;
             Require(play.Done(Job.Signal)&&play.Charm==Item.Chime&&play.Ending==ending,"family bell");
+            if(!chart)yield break;
+            foreach(var action in Go(Valley.At(Point.Sail).Pos))yield return action;
+            yield return new Request(ActionKind.Meet,(int)Choice.Sail,Point.Sail);
+            yield return new Request(ActionKind.Glide);
+            Require(play.Marked(Point.Sail)&&play.Flight==null&&play.Guide(Job.Chart)==Point.Home,"back in the meadow");
+            foreach(var action in Go(Valley.At(Point.Home).Pos))yield return action;
+            yield return new Request(ActionKind.Meet,(int)Choice.GiveMap,Point.Home);
+            yield return new Request(ActionKind.Wear,(int)Item.Atlas);
+            Require(play.Ending==ending&&play.Done(Job.Chart)&&play.Charm==Item.Atlas,"map delivered");
         }
 
         IEnumerable<Request> SignalRoute()

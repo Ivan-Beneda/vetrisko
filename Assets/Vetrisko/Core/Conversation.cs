@@ -6,7 +6,8 @@ namespace Vetrisko
     public enum Choice
     {
         Leave, Begin, Kestrel, Fox, Trade, Craft, Offer, Deliver, AcceptHunt, ClaimHunt, Help, Fetch,
-        Lead, Return, Take, Solve, Seal, Open, Read, Thank, Trial, Listen, Hearth, March, Free, Ring, Reunion
+        Lead, Return, Take, Solve, Seal, Open, Read, Thank, Trial, Listen, Hearth, March, Free, Ring, Reunion,
+        Sail, WestRoad, EastRoad, LongRoad, GiveMap
     }
 
     public readonly struct Reply
@@ -30,7 +31,7 @@ namespace Vetrisko
     {
         public Page Dialogue(Point p)
         {
-            if(!Near(p)||!Visible(p)||Valley.At(p).IsCamp||Valley.At(p).IsCache||TrialRunning||Ringing ||
+            if(Flight!=null||!Near(p)||!Visible(p)||Valley.At(p).IsCamp||Valley.At(p).IsCache||TrialRunning||Ringing ||
                Puzzle!=Sequence.None) return null;
             var page=new Page(p);
             if(Guarded(p))
@@ -51,7 +52,13 @@ namespace Vetrisko
             else switch(p)
             {
                 case Point.Home:
-                    if(!Marked(p))
+                    if(Marked(Point.Sail)&&!Done(Job.Chart))
+                    {
+                        page.Text=MillerReads();
+                        page.Add(Choice.GiveMap,T("Tu je originál. Otcovi spravím kópiu.","Keep the original. I’ll copy it for Father."));
+                    }
+                    else if(Done(Job.Chart)) page.Text=Homing();
+                    else if(!Marked(p))
                     {
                         page.Text=T("Ada? Tvoj otec vravieval, že zablúdiš aj domov. Mlyn sa pred týždňom zastavil. Niko niesol nový hriadeľ zo západu, no vyplašili ho tie stroje. Nájdi ho za dedinou.",
                         "Ada? Your father always said you would get lost coming home. The mill stopped a week ago. Niko was bringing a new spindle from the west when those machines spooked him. Look past the village.");
@@ -194,7 +201,29 @@ namespace Vetrisko
                             "Ada! The rockslide trapped me behind the sluice. I kept tapping a pipe with my wrench. Today, for the first time, someone answered.");
                         page.Add(Choice.Reunion,T("Spoznala som tvoj rytmus. Poďme domov.","I knew your rhythm. Let’s go home."));
                     }
-                    else page.Text=Afterword();
+                    else page.Text=Afterword()+(Done(Job.Chart)?"":T(
+                        " Pri rázcestí na hrebeni som ti nechal svoje plátenné krídlo.",
+                        " I left my canvas wing by the ridge waystone."));
+                    break;
+                case Point.Sail:
+                    if(Following)page.Text=T("Vezmi kozu najprv k Tonovi. Po ceste späť použi rázcestie pri Háji.",
+                        "Bring the goat to Tono first. Use the Grove waystone to get back.");
+                    else if(Marked(p)&&!Done(Job.Chart))page.Text=T("Mapa je hotová. Zanes ju Mile na trh v Háji.",
+                        "The map is ready. Give it to Mila in the Grove market.");
+                    else if(!CanFly)page.Text=T("Počkaj, kým bude bezpečné odletieť.","Wait until it’s safe to launch.");
+                    else if(!Done(Job.Chart))
+                    {
+                        page.Text=FlightBrief();
+                        page.Add(Choice.Sail,T("Pripraviť krídlo","Rig the wing"));
+                    }
+                    else
+                    {
+                        page.Text=T("Pavol ti nechal tri plátna. Na každom je iná veterná cesta. Môžeš sa na ne vydať bez zmeny príbehu.",
+                            "Pavol left you three sails for three different winds. Fly any route again without changing the story.");
+                        page.Add(Choice.WestRoad,AirRoute.Name(Route.Hearth,English));
+                        page.Add(Choice.EastRoad,AirRoute.Name(Route.March,English));
+                        page.Add(Choice.LongRoad,AirRoute.Name(Route.Free,English));
+                    }
                     break;
                 case Point.Farewell:
                     page.Text=Ending!=Route.None?Epilogue(Ending):
@@ -255,7 +284,15 @@ namespace Vetrisko
                 case Choice.Ring: return StartSignal();
                 case Choice.Reunion:
                     Mark(Point.Father);Give(Item.Chime);FinishJob(Job.Signal,160,52);
+                    BeginJob(Job.Chart);
                     Emit(Cue.Victory,Pos,Title(Job.Signal));break;
+                case Choice.Sail: return TakeOff(Ending,StoryMode);
+                case Choice.WestRoad:return TakeOff(Route.Hearth,StoryMode);
+                case Choice.EastRoad:return TakeOff(Route.March,StoryMode);
+                case Choice.LongRoad:return TakeOff(Route.Free,StoryMode);
+                case Choice.GiveMap:
+                    Give(Item.Atlas);FinishJob(Job.Chart,115,48);
+                    Emit(Cue.Victory,Pos,Title(Job.Chart));break;
                 case Choice.Hearth: case Choice.March: case Choice.Free:
                     Ending=id==Choice.Hearth?Route.Hearth:id==Choice.March?Route.March:Route.Free;
                     FinishJob(Job.Valley,155,64);

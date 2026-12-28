@@ -30,6 +30,7 @@ namespace Vetrisko.Play
             new V[]{new V(33,-17),new V(49,-27),new V(67,-38),new V(86,-34),new V(99,-47)},
             new V[]{new V(69,-37),new V(62,-47),new V(56,-58)},
             new V[]{new V(71,-37),new V(77,-45),new V(77,-54)},
+            new V[]{new V(0,71),new V(10,73)},
             new V[]{new V(2,89),new V(10,88),new V(14,91),new V(14,98)},
             new V[]{new V(0,33),new V(16,30),new V(44,23),new V(54,22)},
             new V[]{new V(-1,34),new V(-17,25),new V(-35,26),new V(-54,11)},
@@ -42,13 +43,15 @@ namespace Vetrisko.Play
         {
             root=Ground.Node("The valley",parent);
             art=materials;
-            GroundPlane(-115,115,-62,45,184,86,851);
-            GroundPlane(-34,34,61,128,56,54,136);
+            GroundPlane(-115,115,-62,45,363,170,851);
+            GroundPlane(-34,34,61,128,106,105,136);
             Border();
             Mountains();
+            Foothills();
             Water();
             Homes();
             Plants();
+            Harvest();
             Detail();
             MarketDay();
         }
@@ -64,53 +67,78 @@ namespace Vetrisko.Play
                 }
             return Sqrt(nearest);
         }
-        Color32 Floor(Brush gen,V p)
+        // Shared vertices carry the broad washes and four measurements. The weather
+        // plate adds the smaller marks without binding terrain height to a texture.
+        Color32 Floor(V p,out Vector4 lane)
         {
-            float field=PerlinNoise(p.X*.079f+54,p.Z*.063f+28);
-            Color32 general=Color32.Lerp(Paint(0x628951),Paint(0xc3bb5c),field);
-            if(p.Z>61) general=Color32.Lerp(Paint(0x677a7d),Paint(0x9ca66d),field);
-            else if(p.X<-48 && p.Z>-24)
-                general=Color32.Lerp(general,Color32.Lerp(Paint(0x6a696c),Paint(0xb69771),field),
-                     Clamp01((-p.X-48)*.061f)*Clamp01((p.Z+24)*.066f));
-            else if(p.X>36&&p.Z>-24)
-                general=Color32.Lerp(general,Color32.Lerp(Paint(0x335c51),Paint(0x829954),field),Clamp01((p.X-36)*.051f));
-            else if(p.X>40&&p.Z< -40) general=Color32.Lerp(general,Paint(0xe4c482),Clamp01((-p.Z-43)*.078f));
+            float field=PerlinNoise(p.X*.089f+54,p.Z*.073f+28);
+            float wet=PerlinNoise(p.X*.148f+12,p.Z*.094f+17);
+            float height=SmoothStep(0,1,(p.Z-62)*.096f);
+            float quarry=SmoothStep(0,1,(-p.X-42)*.048f)*SmoothStep(0,1,(p.Z+24)*.066f);
+            float scree=Max(height,quarry);
+            float forest=SmoothStep(0,1,(p.X-34)*.049f)*SmoothStep(0,1,(p.Z+33)*.053f);
+            float shore=SmoothStep(0,1,(p.X-31)*.045f)*SmoothStep(0,1,(-p.Z-41)*.089f);
+            float stubble=Max(0,1-Abs(p.X+28)*.042f)*Max(0,1-Abs(p.Z-4)*.041f);
+            Color32 general=Color32.Lerp(Paint(0x346039),Paint(0xa6ae4b),field);
+            general=Color32.Lerp(general,Paint(0xd0a345),stubble+.28f*wet);
+            general=Color32.Lerp(general,Color32.Lerp(Paint(0x65576a),Paint(0x97857a),wet),quarry);
+            general=Color32.Lerp(general,Color32.Lerp(Paint(0x315244),Paint(0x628040),field),forest);
+            general=Color32.Lerp(general,Color32.Lerp(Paint(0x718476),Paint(0xd4b574),field),shore);
+            general=Color32.Lerp(general,Color32.Lerp(Paint(0x465b68),Paint(0x85956f),field),height);
             float road=RoadDistance(p);
-            float track=1-SmoothStep(0,1,Clamp01((road-1.07f-gen.Next(-.26f,.26f))/1.18f));
-            float plaza=Clamp01((9.4f-V.Dist(p,new V(0,-14)))/2);
+            float plaza=V.Dist(p,new V(0,-14));
             float arena=V.Dist(p,Valley.At(Point.Trial).Pos);
-            float ring=Clamp01((14-arena)*1.13f);
-            float court=Clamp01((13-V.Dist(p,new V(0,96)))*.5f);
-            var dirt=Color32.Lerp(Paint(0xbb8b59),Paint(0xe2ba75),field);
-            var rock=Color32.Lerp(Paint(0x797985),Paint(0xb7afa0),field);
-            var final=Color32.Lerp(general,dirt,Max(track,plaza,ring));
-            if(court>0) final=Color32.Lerp(final,rock,court);
-            return Shade(final,gen.Next(.942f,1.061f));
+            float ring=SmoothStep(0,1,(14-arena)*.62f);
+            float court=SmoothStep(0,1,(14-V.Dist(p,new V(0,96)))*.41f);
+            float stone=SmoothStep(0,1,(9-plaza)*.45f);
+            float seam=SmoothStep(0,1,1-Abs(arena-11)*.87f);
+            lane=new Vector4(road,Max(ring,SmoothStep(0,1,(10.6f-plaza)*.57f)),scree,Max(stone,court,seam));
+            float shade=1;
+            foreach(var o in Valley.Props)
+            {
+                float rr=o.Radius+1.86f;
+                float r=(o.Pos-p).Sq;
+                if(r<rr*rr) shade=Min(shade,.61f+.39f*SmoothStep(0,1,(Sqrt(r)-o.Radius+.39f)*.445f));
+            }
+            general.a=(byte)(shade*255);
+            return general;
         }
 
         void GroundPlane(float left,float right,float lo,float hi,int cols,int rows,int seed)
         {
-            Brush b=new Brush(seed);
-            var grid=new Vector3[cols+1,rows+1];
+            var b=new Brush(seed);
+            int stride=cols+1, count=stride*(rows+1);
+            var vertices=new Vector3[count];
+            var colors=new Color32[count];
+            var lanes=new List<Vector4>(count);
+            var faces=new int[cols*rows*6];
+            int t=0;
             for(int j=0;j<=rows;j++)
                 for(int i=0;i<=cols;i++)
                 {
                     float x=Lerp(left,right,(float)i/cols);
-                    if(i!=0 && i!=cols)x+=b.Next(-.31f,.31f);
+                    if(i!=0 && i!=cols)x+=b.Next(-.09f,.09f);
                     float z=Lerp(lo<0?Valley.Bank(x):lo,hi,(float)j/rows);
-                    if(j!=0 && j!=rows)z+=b.Next(-.31f,.31f);
-                    grid[i,j]=Ground.On(new V(x,z));
+                    if(j!=0 && j!=rows)z+=b.Next(-.09f,.09f);
+                    var p=new V(x,z);
+                    int k=j*stride+i;
+                    vertices[k]=Ground.On(p);
+                    colors[k]=Floor(p,out var measurements);
+                    lanes.Add(measurements);
+                    if(i==0||j==0)continue;
+                    int a=k-stride-1,c=k,d=k-1,e=k-stride;
+                    if(b.Choose(2)==1)(a,c,d,e)=(d,e,c,a);
+                    faces[t++]=a;faces[t++]=d;faces[t++]=c;
+                    faces[t++]=a;faces[t++]=c;faces[t++]=e;
                 }
-            for(int j=1;j<=rows;j++)
-                for(int i=1;i<=cols;i++)
-                {
-                    Vector3 a=grid[i-1,j-1], c=grid[i,j], e=grid[i,j-1], d=grid[i-1,j];
-                    if(b.Choose(2)==1) (a,c,d,e)=(d,e,c,a);
-                    var center=(a+c+e+d)*.25f;
-                    var col=Floor(b,new V(center.x,center.z));
-                    b.Up(a,d,c,col); b.Up(a,c,e,Shade(col,b.Next(.955f,1.046f)));
-                }
-            art.Put("Fields",root,b,art.Wood);
+            var mesh=art.Keep(new Mesh{name="Vetrisko • relief"});
+            mesh.vertices=vertices;
+            mesh.colors32=colors;
+            mesh.SetUVs(0,lanes);
+            mesh.triangles=faces;
+            mesh.RecalculateNormals();
+            mesh.UploadMeshData(true);
+            art.Put("Fields",root,mesh,art.Soil);
         }
 
         void Border()
@@ -128,62 +156,31 @@ namespace Vetrisko.Play
             {
                 Cliff(new V(x,45),new V(x+1,45));
                 Cliff(new V(x,Valley.Bank(x)),new V(x+1,Valley.Bank(x+1)));
-                if(Abs(x)>6 && b.Choose(3)==0) b.Stone(new Vector3(x,-3.15f,46.21f),new Vector3(1.7f,3.8f,1.87f),0x6a6e77);
-                if(x<40 && x%2==0) b.Stone(new Vector3(x,-1.7f,-64),new Vector3(3.61f,b.Next(3,10),4),0x586673);
+                if(Abs(x)>8)
+                {
+                    if(b.Choose(3)==0) Scar(b,new Vector3(x,-3.15f,45.46f),b.Next(1.13f,2.095f),b.Next(2.4f,3.58f),0x6a6e77);
+                    for(int i=0;i<2;i++)
+                    {
+                        var s=new Vector3(x,-3.15f,b.Next(46,48));
+                        b.Stone(s,new Vector3(.91f,b.Next(.18f,.89f),.63f),0x556272,5);
+                    }
+                }
+                if(x<40 && x%3==0)Scar(b,new Vector3(x,-5,-65),3.88f,5+PerlinNoise(x*.089f,14)*9,0x596556);
             }
             for(int x=-34;x<34;x++) Cliff(new V(x,61),new V(x+1,61));
             for(int s=-1;s<=1;s+=2)
             {
                 for(int z=-62;z<=45;z+=3)
-                    b.Stone(new Vector3(s*118,-4,z),new Vector3(4.85f,b.Next(8,19),6),0x626778);
+                    Scar(b,new Vector3(s*118,-5,z),4.85f,6+PerlinNoise(s*11+45,z*.12f)*19,0x626778);
                 for(int z=61;z<128;z++)
                 {
                     Cliff(new V(s*34,z),new V(s*34,z+1));
-                    if(z%4==0) b.Stone(new Vector3(37*s,6,z),new Vector3(4.97f,b.Next(5,14),4.84f),0x6f7784);
+                    if(z%4==0)Scar(b,new Vector3(37*s,6,z),4.97f,b.Next(5,14),0x6f7784,z>90&&b.Choose(3)!=0);
                 }
             }
             for(int x=-34;x<35;x+=3)
-                b.Stone(new Vector3(x,5,131),new Vector3(4.4f,b.Next(7,13),5),0x667581);
+                Scar(b,new Vector3(x,5,131),4.41f,b.Next(7,13),0x667581,true);
             art.Put("Ravine",root,b,art.Wood,true);
-        }
-
-        void Mountains()
-        {
-            var b=new Brush(521);
-            for(int band=0;band<3;band++)
-                for(int k=0;k<35;k++)
-                {
-                    float angle=(k+band*.37f)*2*PI/35;
-                    var radial=Brush.Circle(angle);
-                    float d=band==0?163:band==1?192:244;
-                    var p=new Vector3(0,-8,24)+radial*d;
-                    float h=b.Next(19,54)+band*12;
-                    float r=b.Next(24,56);
-                    int n=8;
-                    Vector3 summit=p+Vector3.up*h+new Vector3(b.Next(-9,9),0,b.Next(-8,8));
-                    Color32 c=Paint(band==0?0x4c7067:band==1?0x6a7b94:0x8992aa);
-                    Vector3 prev=default,prevSnow=default;
-                    for(int i=0;i<=n;i++)
-                    {
-                        Vector3 bottom=p+Brush.Circle(i*2*PI/n)*r;
-                        Vector3 cap=Vector3.Lerp(bottom,summit,b.Next(.64f,.91f));
-                        var color=Shade(c,b.Next(.76f,1.18f));
-                        if(i>0)
-                        {
-                            b.Quad(prev,bottom,cap,prevSnow,color);
-                            b.Tri(prevSnow,cap,summit,h>51?Paint(0xeee7db,b.Next(.77f,1.1f)):color);
-                        }
-                        prev=bottom;prevSnow=cap;
-                    }
-                }
-            for(int s=-1;s<=1;s+=2)
-                for(int i=0;i<16;i++)
-                {
-                    var p=new Vector3((38+i*5.2f)*s,-4,69+b.Next(-3,4));
-                    b.Stone(p,new Vector3(7,b.Next(9,21),7),0x566270);
-                    if(i%2==0) b.Stone(p+Vector3.up*6+Vector3.forward*18,new Vector3(22,b.Next(9,27),22),0x586376,8);
-                }
-            art.Put("Distant ridges",root,b,art.Wood);
         }
 
         void Water()
@@ -192,21 +189,16 @@ namespace Vetrisko.Play
             for(int j=0;j<2;j++)
             {
                 float y=j==0?-2.8f:-1.98f;
-                int z0=j==0?40:-112, z1=j==0?80:-50;
+                int z0=j==0?40:-145, z1=j==0?80:-50;
                 int left=j==0?-135:29;
-                for(int x=left;x<132;x+=4)
-                    for(int z=z0;z<z1;z+=4)
-                    {
-                        Vector3 p=new Vector3(x,y,z),e=Vector3.right*4,n=Vector3.forward*4;
-                        var tone=Color32.Lerp(Paint(0x267d89),Paint(0x5ca7a1),PerlinNoise(.078f*x,.102f*z));
-                        b.Up(p,p+n,p+n+e,Shade(tone,b.Next(.87f,1.094f)));
-                        b.Up(p,p+n+e,p+e,Shade(tone,b.Next(.88f,1.039f)));
-                    }
+                b.Quad(new Vector3(left,y,z0),new Vector3(left,y,z1),new Vector3(132,y,z1),new Vector3(132,y,z0),Paint(0xffffff));
+                if(j==1)
+                    b.Quad(new Vector3(-148,y,z0),new Vector3(-148,y,-63),new Vector3(left,y,-63),new Vector3(left,y,z0),Paint(0xffffff));
                 var streak=new Brush(23);
-                for(int k=0;k<257;k++)
+                for(int k=0;k<121;k++)
                 {
                     var p=new Vector3(b.Next(left,125),y+.041f,b.Next(z0,z1));
-                    var n=Vector3.forward*b.Next(.046f,.16f);var e=Vector3.right*b.Next(.5f,4);
+                    var n=Vector3.forward*b.Next(.019f,.08f);var e=Vector3.right*b.Next(.51f,2);
                     streak.Up(p,p+n,p+e,Paint(0xedffff,b.Next(.74f,1)));
                 }
                 spray.Add(art.Put("Ripples",root,streak,art.Spray));
@@ -230,7 +222,7 @@ namespace Vetrisko.Play
                     TerrainKind.Hut=>"Hut",TerrainKind.Shop=>"Shop",TerrainKind.Mill=>"Mill",
                     TerrainKind.WindTower=>"Tower",TerrainKind.Pillar=>"Column",_=>"House"
                 };
-                var house=new Sculpture(id,root,art.Wood);
+                var house=new Sculpture(id,root,art.Walls);
                 house.Place(o.Pos,o.Yaw);
                 buildings.Add(house);locations.Add(Ground.On(o.Pos));sizes.Add(o.Radius);
                 if(id=="Mill")mill=house;
@@ -252,8 +244,60 @@ namespace Vetrisko.Play
                 Vector3 p=new Vector3(-4.89f,.833f+i*1.596f,45.194f);
                 grid.Trunk(p,p+Vector3.right*9.78f,.175f,.175f,6,0x9a5837);
             }
-            gate=art.Put("Portcullis",root,grid,art.Rock,true);
+            gate=art.Put("Portcullis",root,grid,art.Arch,true);
+            Gatehouse();
             Crossing();
+        }
+
+        // The long runners hold the portcullis in its raised position. Their
+        // inside edges stay clear of the 9.4 m crossing. The shoulder joints
+        // and three inlaid discs read from both the footpath and the wing.
+        void Gatehouse()
+        {
+            var b=new Brush(7025);
+            Vector3 P(float x,float y,float depth=0)=>new Vector3(x,y,45.2f+depth);
+            void Beam(Vector3 p,Vector3 q,float r,int code,int n=6)=>b.Trunk(p,q,r,r,n,code,PI*.25f);
+            const int ash=0x613a33,pitch=0x373040,fir=0x995634,honey=0xdb9d45,blue=0x274754,tile=0x355d65;
+            for(int side=-1;side<=1;side+=2)
+            {
+                float x=5.478f*side;
+                Beam(P(x,-1.47f),P(x,1.3f),.8f,0x625766,8);
+                Beam(P(x,1.03f),P(x,1.36f),.831f,0x907675,8);
+                Beam(P(x,1.27f),P(x,11.38f),.599f,ash,4);
+                for(int face=-1;face<=1;face+=2)
+                {
+                    Beam(P(side*4.932f,.06f,face*.3f),P(side*4.932f,10.93f,face*.3f),.189f,fir,4);
+                    Beam(P(x,1.39f,face*.469f),P(x,10.81f,face*.469f),.144f,blue,4);
+                    Beam(P(x,8.52f,face*.483f),P(3.21f*side,10.992f,face*.483f),.169f,ash,4);
+                    Beam(P(x,9.24f,face*.476f),P(3.83f*side,10.992f,face*.476f),.071f,honey,4);
+                    for(int i=1;i<=5;i++)
+                    {
+                        Beam(P(x,i*1.83f,face*.56f),P(x,i*1.83f,face*.656f),.113f,honey,4);
+                    }
+                }
+                for(int i=1;i<=6;i++)
+                {
+                    Beam(P(x,i*1.83f-.163f),P(x,i*1.83f+.08f),.773f,pitch,8);
+                    Beam(P(x,i*1.83f-.01f),P(x,i*1.83f+.094f),.783f,honey,8);
+                }
+                Beam(P(x,11),P(x,11.58f),.882f,fir,8);
+                b.Trunk(P(x,11.54f),P(x,12.85f),1.25f,.186f,8,blue);
+                b.Trunk(P(x,11.702f),P(x,12.89f),1.219f,.167f,8,tile);
+                b.Trunk(P(x,12.77f),P(x,13.58f),.236f,0,6,honey);
+            }
+            Beam(P(-5.41f,11.179f),P(5.41f,11.179f),.528f,ash,4);
+            for(int side=-1;side<=1;side+=2)
+            {
+                Beam(P(-5.33f,11.49f,.31f*side),P(5.33f,11.49f,.31f*side),.168f,fir,4);
+                for(int k=-1;k<=1;k++)
+                {
+                    float x=k*1.413f;
+                    Beam(P(x,11.22f,.372f*side),P(x,11.22f,.534f*side),.591f,honey,8);
+                    Beam(P(x,11.22f,.531f*side),P(x,11.22f,.574f*side),.451f,blue,8);
+                    Beam(P(x,11.22f,.574f*side),P(x,11.22f,.627f*side),.298f,0xffcf70,4);
+                }
+            }
+            art.Put("Bridge runners and three seals",root,b,art.Arch,true);
         }
 
         // Two pairs of wind pennants echo the path back towards the village.
@@ -286,7 +330,8 @@ namespace Vetrisko.Play
         void Detail()
         {
             var b=new Brush(143);
-            // Entrance arch, twin pennants, central well and trail stones.
+            // Apply the camera cutaway to the near pennants and timber,
+            // without fading the paving beneath Ada’s feet.
             for(int s=-1;s<=1;s+=2)
             {
                 var p=new Vector3(s*3.94f,-.442f,-34.37f);
@@ -302,6 +347,8 @@ namespace Vetrisko.Play
                 b.Flag(a-w*.5f-Vector3.up*1.15f-Vector3.forward*.018f,w*.32f,.68f,0xffdb87);
             }
             b.Trunk(new Vector3(-4.51f,4.087f,-34.37f),new Vector3(4.51f,4.087f,-34.37f),.276f,.276f,8,0x814031);
+            art.Put("Market gateway",root,b,art.Arch,true);
+            b=new Brush(144);
             for(int k=0;k<680;k++)
             {
                 var p=new V(b.Next(-108,108),b.Next(-54,44));
@@ -346,13 +393,14 @@ namespace Vetrisko.Play
                 for(int j=1;j<=2;j++)
                     b.Trunk(p+Vector3.up*(.586f*j),Ground.On(new V(-56+(i+1)*1.681f,-20),.586f*j-.22f),.094f,.094f,5,0x975734);
             }
-            art.Put("Village woodwork",root,b,art.Wood,true);
+            art.Put("Village woodwork",root,b,art.Walls,true);
         }
 
         bool Clear(V p)
         {
             if(Valley.BridgeDeck(p,3f)||!Valley.Walkable(p,true,1.5f)||RoadDistance(p)<2.78f) return false;
             if(Abs(p.X)<11 && p.Z<6 || V.Dist(p,Valley.At(Point.Trial).Pos)<15 || p.Z>74 && Abs(p.X)<19) return false;
+            if(p.Z>64&&p.Z<81&&p.X>1&&p.X<20 || p.Z>11&&p.Z<31&&Abs(p.X)<17)return false;
             if((p-Valley.At(Point.Wheel).Pos).Sq<57 || (p-Valley.At(Point.Beacon).Pos).Sq<170) return false;
             foreach(Place a in Valley.Places) if((a.Pos-p).Sq<10.89f) return false;
             foreach(V v in Valley.Herbs) if((v-p).Sq<3.6f) return false;
@@ -360,84 +408,7 @@ namespace Vetrisko.Play
             return true;
         }
 
-        void Plants()
-        {
-            int seed=744;
-            for(int i=-5;i<=4;i++)
-            for(int j=-3;j<=5;j++)
-            {
-                var center=new V(i*24+12,j*24+12);
-                if(j>=2 && Abs(center.X)>37)continue;
-                var trees=new Brush(seed++){ Trees=true };
-                var grass=new Brush(seed++);
-                bool pine=center.X>46 && center.Z>-18 || center.Z>60;
-                int planted=0,stems=0;
-                for(int k=0;k<(pine?38:14);k++)
-                {
-                    var p=center+new V(trees.Next(-12,12),trees.Next(-12,12));
-                    if(!Clear(p)) continue;
-                    if(!pine && p.X< -53 && trees.Choose(4)!=0)continue;
-                    float h=trees.Next(3.6f,8.4f)*(pine?1.32f:1);
-                    Vector3 q=Ground.On(p,-.32f);
-                    trees.TreeOrigin=new Vector2(p.X,p.Z);
-                    trees.Trunk(q,q+Vector3.up*h*.688f,h*.035f,h*.019f,6,0x62382e);
-                    if(pine||trees.Choose(3)==0)
-                    {
-                        float spin=trees.Next(0,6);
-                        bool high=p.Z>69;
-                        int c=high?0x264757:trees.Choose(2)==0?0x256059:0x275953;
-                        for(int k2=0;k2<3;k2++)
-                        {
-                            float level=.26f+k2*.177f;
-                            trees.Trunk(q+Vector3.up*level*h,q+Vector3.up*(level+.412f)*h,
-                                (.227f-.034f*k2)*h,0,7,k2==2?(high?0x457279:0x467c5d):c,spin+k2*.32f,.49f);
-                            if(high&&k2>0)
-                                trees.Trunk(q+Vector3.up*(level+.122f)*h,q+Vector3.up*(level+.425f)*h,
-                                    (.17f-.023f*k2)*h,0,7,k2==2?0xd4e3e1:0x95bdc0,spin+k2*.32f,.49f);
-                        }
-                    }
-                    else
-                    {
-                        int hue=trees.Choose(3)==1?0xc28739:trees.Choose(2)==0?0x83a44c:0x538b49;
-                        trees.Stone(q+Vector3.up*h*.511f,new Vector3(h*.298f,h*.45f,h*.297f),hue,8);
-                        trees.Stone(q+Vector3.up*h*.383f+Vector3.right*h*.216f,new Vector3(h*.211f,h*.29f,h*.211f),hue,7);
-                    }
-                    planted++;
-                }
-                for(int k=0;k<214;k++)
-                {
-                    var p=center+new V(grass.Next(-12,12),grass.Next(-12,12));
-                    if(Valley.BridgeDeck(p,.69f)||!Valley.Walkable(p,true,.2f)||RoadDistance(p)<2.04f)continue;
-                    if((p-Valley.At(Point.Wheel).Pos).Sq<27 || (p-Valley.At(Point.Beacon).Pos).Sq<64)continue;
-                    if(p.X< -55 && grass.Choose(2)==1)continue;
-                    Vector3 q=Ground.On(p,-.061f);
-                    int color=pine?0x61955c:grass.Choose(6)==0?0xd9bd65:0x86a747;
-                    float height=grass.Next(.206f,.536f);
-                    for(int blade=0;blade<3;blade++)
-                    {
-                        Vector3 w=Brush.Circle(grass.Next(0,6))*.073f;
-                        grass.Flag(q+blade*w*1.5f,w,height*grass.Next(.79f,1.36f),color,1);
-                    }
-                    if(grass.Choose(7)==1)
-                    {
-                        Vector3 h=q+Vector3.up*height;
-                        grass.Flag(q,Vector3.right*.024f,height,0x408450);
-                        grass.Flag(h,Vector3.right*.083f,.137f,grass.Choose(2)==0?0xf9e4a5:0xe98e56,.41f);
-                    }
-                    stems++;
-                }
-                if(planted>0)
-                {
-                    forestCenters.Add(Ground.On(center));
-                    copses.Add(art.Put("Copse",root,trees,art.Timber,true));
-                }
-                if(stems==0)continue;
-                meadowCenters.Add(Ground.On(center));
-                meadows.Add(art.Put("Meadow",root,grass,art.Leaf));
-            }
-        }
-
-        public void Step(Adventure state,Vector3 camera,float dt,float t,bool title,bool lean)
+        public void Step(Adventure state,Vector3 camera,float dt,float t,bool title,bool lean,Vector3? pilot=null)
         {
             VillageLife(camera,t,lean);
             if(state.Marked(Point.Mill)||title)
@@ -446,7 +417,7 @@ namespace Vetrisko.Play
             float opened=state.GateOpen?5.67f:0;
             gate.localPosition=Vector3.MoveTowards(gate.localPosition,Vector3.up*opened,dt*4.4f);
             foreach(var layer in spray) layer.localPosition=Vector3.right*(Sin(.76f*t)*1.12f);
-            Vector3 aim=Ground.On(state.Pos,1.17f);
+            Vector3 aim=pilot??Ground.On(state.Pos,1.17f);
             for(int i=0;i<buildings.Count;i++)
             {
                 Vector3 d=aim-camera;

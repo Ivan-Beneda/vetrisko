@@ -3,7 +3,7 @@ param([string] $Archive, [string] $Player, [switch] $Smoke)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if (!$Player) { $Player = Join-Path $root 'Builds/Windows' }
-if (!$Archive) { $Archive = Join-Path $root 'Builds/Vetrisko-Windows-1.1.0.zip' }
+if (!$Archive) { $Archive = Join-Path $root 'Builds/Vetrisko-Windows-1.2.0.zip' }
 $path = [IO.Path]::GetFullPath($Archive)
 $sum = $path + '.sha256'
 if ((Test-Path -LiteralPath $path) -or (Test-Path -LiteralPath $sum)) { throw 'Choose a new package name.' }
@@ -66,7 +66,7 @@ if (!$Smoke) { return }
 $test = Join-Path (Split-Path -Parent $path) ('proof-' + [guid]::NewGuid().ToString('N'))
 [IO.Compression.ZipFile]::ExtractToDirectory($path, $test)
 $checks = @(
-    @{ E = 'Hearth'; W = 1280; H = 720; Flags = @('-vetrisko-home','-vetrisko-short','-vetrisko-en') },
+    @{ E = 'Hearth'; W = 1280; H = 720; Flags = @('-vetrisko-home','-vetrisko-short','-vetrisko-en','-vetrisko-miss') },
     @{ E = 'March'; W = 768; H = 1280; Flags = @('-vetrisko-short','-vetrisko-touch','-vetrisko-big','-vetrisko-lite') },
     @{ E = 'Free'; W = 1600; H = 900; Flags = @() }
 )
@@ -82,5 +82,9 @@ foreach ($check in $checks) {
     }
     $match = Select-String -SimpleMatch -LiteralPath $record -Pattern ('VETRISKO PLAYER PASS ' + $check.E + ' ')
     if (!$match) { throw "No result for $($check.E)" }
+    $air = Select-String -SimpleMatch -LiteralPath $record -Pattern ('VETRISKO AIR ' + $check.E + ' ')
+    if (!$air -or $air.Line -notmatch 'knots=(\d+) stamps=\1 retries=(\d+) ticks=') { throw "Missing survey proof for $($check.E)" }
+    if ($check.E -eq 'Hearth' -and $Matches[2] -ne '1') { throw "Expected one retried leg" }
+    Write-Output $air.Line
     Write-Output $match.Line
 }

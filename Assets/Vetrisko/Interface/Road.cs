@@ -67,7 +67,7 @@ namespace Vetrisko.Play
             locality=Text(status,"","eyebrow");
             weapon=Text(status,"","small dim");
             PrintSymbol(keys,"Wind","mini");
-            gust=Text(keys,"","small");
+            gust=Text(keys,"","small gust-gap");
             PrintSymbol(keys,"Tonic","mini");
             remedy=Text(keys,"","small");
             TouchLayout();
@@ -197,7 +197,7 @@ namespace Vetrisko.Play
             Set(objective,A.TrialRunning?A.Objective(Job.Arena):next);
             Set(locality,Valley.Area(A.Pos,En));
             Set(weapon,Name(A.Weapon)+(A.Skill>0?T("  ·  talent  +","  ·  skill  +")+A.Skill:""));
-            Set(gust,(A.GaleWait>.04f?T("Poryv ","Gust ")+CeilToInt(A.GaleWait)+" s":T("R  Poryv","R  Gust"))+"      ");
+            Set(gust,A.GaleWait>.04f?T("Poryv ","Gust ")+CeilToInt(A.GaleWait)+" s":T("R  Poryv","R  Gust"));
             Set(remedy,T("H  Liek  ×","H  Heal  ×")+(A.Count(Item.Tonic)+A.Count(Item.Soup)));
             Toggle(keys,!game.Touch&&!Tall);
             Toggle(status,!game.Touch&&!Tall);
@@ -241,9 +241,11 @@ namespace Vetrisko.Play
             if(game.Touch && A.Time<7)return T("Pohyb vľavo. Ťahom vedľa postavy otočíš kameru.",
                 "Move on the left. Swipe beside Ada to look around.");
             if(!game.Touch&&A.Time<10)return Gamepad.current!=null?
-                T("Ľavá páčka  pohyb     A  akcia     RT  útok","Left stick  move     A  interact     RT  attack"):
-                T("WASD  chôdza     F  akcia     Pravé tlačidlo a ťah  kamera","WASD  move     F  interact     Right drag  look");
-            if(!game.Touch&&A.Time<18)return T("Z  útok     C  kryt     Medzerník  úskok","Z  strike     C  guard     Space  evade");
+                T("Ľavá páčka – pohyb · A – akcia · RT – útok","Left stick – move · A – interact · RT – strike"):
+                T("WASD – chôdza · F – akcia · šípky – kamera","WASD – move · F – interact · arrows – look");
+            if(!game.Touch&&A.Time<18)return Gamepad.current!=null?
+                T("RT – útok · LB – kryt · B – úskok","RT – strike · LB – guard · B – evade"):
+                T("Z – útok · C – kryt · medzerník – úskok","Z – strike · C – guard · Space – evade");
             return "";
         }
 
@@ -266,7 +268,7 @@ namespace Vetrisko.Play
                 bool reward=s.Sound==Cue.Victory||s.Sound==Cue.Clear||s.Sound==Cue.Upgrade||
                     s.Sound==Cue.Parry||s.Sound==Cue.Bell||s.Sound==Cue.Take;
                 // A reply rebuilds the book immediately. Present its receipts when Ada walks again.
-                if(game.Current==Panel.Dialogue||game.Current==Panel.Water||game.Current==Panel.Vane||
+                if(game.Current==Panel.Dialogue||game.Current==Panel.Touchdown||game.Current==Panel.Water||game.Current==Panel.Vane||
                     game.Current==Panel.Chimes||game.Current==Panel.Rest)
                 {
                     if(receipts.Count>=2)receipts.Dequeue();

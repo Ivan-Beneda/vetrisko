@@ -8,7 +8,8 @@ namespace Vetrisko.Play
 {
     internal enum Panel
     { Cover, Walk, Pause, Bag, Talents, Map, Journal, Dialogue, Chimes, Vane,
-      Forge, Trade, Rest, Options, Guide, Finale, Confirm, Credits, Slots, Water }
+      Forge, Trade, Rest, Options, Guide, Finale, Confirm, Credits, Slots, Water,
+      FlightLog, Soaring, AirBreak, Drift, Touchdown }
 
     internal struct Pad
     {
@@ -155,7 +156,16 @@ namespace Vetrisko.Play
 
         internal bool Answer(Choice id)
         {
-            if(Current!=Panel.Dialogue||!State.Choose(Meeting,id))return false;
+            if(Current!=Panel.Dialogue)return false;
+            if(Meeting==Point.Sail)SaveIfChanged();
+            if(!State.Choose(Meeting,id))return false;
+            if(State.Flight!=null)
+            {
+                if(Touch)State.Flight.Help(true);
+                Lock=null;World.Pin=Point.None;
+                Open(Panel.FlightLog);
+                return true;
+            }
             if(State.Ringing||State.Puzzle==Sequence.Water||id==Choice.March||id==Choice.Free||id==Choice.Hearth)
                 World.Pin=Point.None;
             Bookmark();
@@ -165,7 +175,7 @@ namespace Vetrisko.Play
                 Sequence.Vanes=>Panel.Vane, Sequence.Water=>Panel.Water,_=>Panel.Chimes
             });
             else if(id==Choice.Hearth||id==Choice.March||id==Choice.Free)Open(Panel.Finale);
-            else if((id==Choice.Reunion||id==Choice.Offer||id==Choice.Deliver||id==Choice.AcceptHunt||id==Choice.Help||id==Choice.Thank)
+            else if((id==Choice.Reunion||id==Choice.GiveMap||id==Choice.Offer||id==Choice.Deliver||id==Choice.AcceptHunt||id==Choice.Help||id==Choice.Thank)
                     && State.Dialogue(Meeting)!=null) Open(Panel.Dialogue);
             else Close();
             return true;
@@ -185,6 +195,8 @@ namespace Vetrisko.Play
             interactionDelay=Max(0,interactionDelay-dt);
             var kb=Keyboard.current;var gp=Gamepad.current;
             if(rehearsal) dt=1f/30;
+            else if(Current==Panel.Soaring)Pilot(dt,kb,gp);
+            else if(Current==Panel.AirBreak&&(Press(kb?.pKey)||Press(gp?.startButton)))ResumeAir();
             else if(Current==Panel.Walk)
             {
                 if(Press(kb?.escapeKey)||Press(kb?.pKey)||Press(gp?.startButton))Open(Panel.Pause);
@@ -201,7 +213,7 @@ namespace Vetrisko.Play
                 else if(Current!=Panel.Cover && (Press(kb?.escapeKey)||Press(gp?.buttonEast))) Close();
             }
             bool finale=Current==Panel.Finale;
-            float sim=Current==Panel.Walk||!playing||finale&&!Calm?dt:0;
+            float sim=Current==Panel.Walk||Current==Panel.Soaring||!playing||finale&&!Calm?dt:0;
             var talking=Current==Panel.Dialogue?Meeting:Point.None;
             World.Draw(sim,Time.unscaledTime,!playing,Current!=Panel.Walk,Calm,finale,talking);
             MusicStep(dt);

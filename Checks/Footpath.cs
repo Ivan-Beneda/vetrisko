@@ -47,13 +47,25 @@ internal sealed class Footpath
     void Finish(Route outcome)
     {
         var route=new Trip(play);
-        foreach(var request in route.Walk(outcome!=Route.Free,outcome))
+        foreach(var request in route.Walk(outcome!=Route.Free,outcome,true))
         {
             switch(request.Kind)
             {
                 case ActionKind.Step: Tick(request.Input);continue;
                 case ActionKind.Epilogue:
                     Require(play.Ending==outcome && play.Focus==Job.Signal,"new signal");
+                    Recovery.RoundTrip(play);
+                    break;
+                case ActionKind.Glide:
+                    var wing=play.Flight;
+                    Require(wing!=null&&wing.Course.Route==outcome,"canvas wing");
+                    while(wing.State==SailState.Flying)
+                    {
+                        if(wing.Fraction>.18f)wing.Steer(wing.Next.Lane);
+                        play.Fly(step,wing.Ready&&wing.Window);
+                        Require(++actions<110000&&wing.Elapsed<85,"flight budget");
+                    }
+                    Require(wing.State==SailState.Landed&&wing.Stamps==wing.Mapped&&play.ReturnToGround(),"survey route");
                     Recovery.RoundTrip(play);
                     break;
                 case ActionKind.Camp:Require(play.Light(request.Site),"waystone "+request.Site);break;
@@ -67,7 +79,7 @@ internal sealed class Footpath
                 default:throw new InvalidOperationException("request");
             }
         }
-        Require(play.Ending==outcome&&play.Done(Job.Signal)&&play.Charm==Item.Chime,"reunion");
+        Require(play.Ending==outcome&&play.Done(Job.Signal)&&play.Done(Job.Chart)&&play.Charm==Item.Atlas&&play.Count(Item.Chime)==1,"map and bell");
         Recovery.RoundTrip(play);
     }
 }

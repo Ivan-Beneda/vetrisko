@@ -22,7 +22,7 @@ namespace Vetrisko.Play
             public void Write(string key,string value)=>pages[key]=value;
         }
 
-        bool quickCheck,printing,film,checkError;
+        bool quickCheck,printing,film,arrivalOnly,checkError;
         int shown,checkedSteps,presses;
         int frame,mark,until;
         string folder,caption;
@@ -52,7 +52,8 @@ namespace Vetrisko.Play
             Larger=IsRun("-vetrisko-big");
             StoryMode=!quickCheck;
             printing=IsRun("-vetrisko-shots");
-            film=IsRun("-vetrisko-film");
+            arrivalOnly=IsRun("-vetrisko-arrival");
+            film=arrivalOnly||IsRun("-vetrisko-film");
             Application.runInBackground=true;
             Time.captureFramerate=30;
             Application.logMessageReceived+=RecordFailure;
@@ -134,7 +135,7 @@ namespace Vetrisko.Play
                         }
                     }
                 }
-                bool take=film&&frame<until&&shown<1900;
+                bool take=film&&frame<until&&shown<2580;
                 if(shot!=null||take)
                 {
                     Texture2D screen;
@@ -172,6 +173,7 @@ namespace Vetrisko.Play
         void Snap(string name,int frames=0)
         {
             if(printing)shot=(++mark).ToString("D2")+"-"+name;
+            if(arrivalOnly&&name!="mill-approach")return;
             if(film && frames>0 && frame>=until)
             {until=frame+frames;caption=name;}
         }
@@ -240,7 +242,7 @@ namespace Vetrisko.Play
             var guide=new Trip(State);
             int next=0;
             var route=IsRun("-vetrisko-home")?Route.Hearth:quickCheck?Route.March:Route.Free;
-            foreach(var ask in guide.Walk(quickCheck,route))
+            foreach(var ask in guide.Walk(quickCheck,route,true))
             {
                 if(ask.Kind==ActionKind.Epilogue)
                 {
@@ -250,6 +252,82 @@ namespace Vetrisko.Play
                     yield return null;
                     Click("epilogue");yield return null;
                     Expect(Current==Panel.Walk&&State.Begun(Job.Signal),"epilogue");
+                    continue;
+                }
+                if(ask.Kind==ActionKind.Glide)
+                {
+                    var pilot=State.Flight;
+                    Expect(Current==Panel.FlightLog&&pilot!=null&&pilot.Course.Route==route,"survey unlocked");
+                    Expect(!CanWrite,"no airborne save");
+                    Snap("flight-plan",76);
+                    for(int i=0;i<Hold(80);i++)yield return null;
+                    if(IsRun("-vetrisko-miss"))
+                    {
+                        if(pilot.Guided){Click("air-help");yield return null;}
+                        Click("air-play");yield return null;
+                        Click(pilot.Next.Lane<0?"lane-2":"lane-0");yield return null;
+                        for(int i=0;i<180&&Current==Panel.Soaring;i++)
+                        {
+                            AirStep(1f/30);
+                            if(i%4==0||printing)yield return null;
+                        }
+                        Expect(Current==Panel.Drift,"missed mark");
+                        for(int i=0;i<4;i++)yield return null;
+                        Snap("miss");yield return null;
+                        Click("air-help");yield return null;
+                    }
+                    Click("air-play");yield return null;
+                    Expect(Current==Panel.Soaring,"air controls");
+                    Click("air-pause");yield return null;
+                    Expect(Current==Panel.AirBreak,"pause in flight");
+                    Snap("pause-air");yield return null;
+                    Click("air-play");yield return null;
+                    int ticks=0,recordedPass=-1;
+                    bool landingShot=false;
+                    while(Current==Panel.Soaring&&ticks<3000)
+                    {
+                        int start=pilot.Mapped;
+                        if(arrivalOnly&&start==pilot.Course.Count-2)Snap("mill-approach",1800);
+                        if(!pilot.Approach)
+                        {
+                            Click("lane-"+(pilot.Next.Lane+1));
+                            Expect(pilot.Trim==pilot.Next.Lane,"lane trim");
+                        }
+                        while(Current==Panel.Soaring&&start==pilot.Mapped&&ticks++<3000)
+                        {
+                            if(pilot.Window&&pilot.Ready)Click("air-gust");
+                            AirStep(1f/30);
+                            if(ticks%5==1||film||printing)yield return null;
+                            if(film||printing)
+                            {
+                                if(ticks==18)Snap("launch",161);
+                                if(ticks==68)Snap("bridge-air");
+                                int mid=pilot.Course.Count/2;
+                                if(pilot.Mapped==start&&pilot.Fraction<.128f&&start>=2&&
+                                    start<=mid+1&&pilot.Distance>pilot.Course[start].Distance)
+                                {
+                                    if(recordedPass!=start)
+                                    {
+                                        recordedPass=start;
+                                        Snap("course-"+start,start==mid?172:0);
+                                    }
+                                }
+                                if(pilot.Approach&&!landingShot){landingShot=true;Snap("glide-home",102);}
+                            }
+                        }
+                    }
+                    Expect(Current==Panel.Touchdown&&pilot.Stamps==pilot.Course.Count,"all marks sealed");
+                    for(int i=0;i<6;i++)yield return null;
+                    Snap("landing");
+                    if(arrivalOnly)
+                    {
+                        until=frame+57;
+                        for(int i=0;i<60;i++)yield return null;
+                    }
+                    yield return null;
+                    Debug.Log($"VETRISKO AIR {route} knots={pilot.Mapped} stamps={pilot.Stamps} retries={pilot.Retries} ticks={ticks}");
+                    Click("air-play");yield return null;
+                    Expect(CanWrite&&Page(0).Journey.Marked(Point.Sail),"landing saved");
                     continue;
                 }
                 if(ask.Kind==ActionKind.Ferry)
@@ -285,6 +363,7 @@ namespace Vetrisko.Play
                         Click("use-item");
                         for(int i=0;i<6;i++)yield return null;
                         if((Item)ask.Value==Item.Chime){Snap("keepsake");yield return null;}
+                        if((Item)ask.Value==Item.Atlas){Snap("medallion",75);for(int j=0;j<Hold(79);j++)yield return null;}
                         if(!gear)
                         {
                             gear=true;Snap("equipment",50);
@@ -355,6 +434,12 @@ namespace Vetrisko.Play
                             for(int j=0;j<Hold(90);j++)yield return null;
                         }
                         if(ask.Site==Point.Father){Snap("father");yield return null;}
+                        if(ask.Site==Point.Home&&ask.Value==(int)Choice.GiveMap)
+                        {
+                            Snap("miller-map",72);
+                            for(int j=0;j<Hold(76);j++)yield return null;
+                        }
+                        if(ask.Site==Point.Sail){Snap("first-sail");yield return null;}
                         if(ask.Site==Point.Wheel)
                         {
                             Snap("sluice");
@@ -392,15 +477,15 @@ namespace Vetrisko.Play
                 }
                 next++;
             }
-            Expect(State.Ending==route&&State.Done(Job.Signal)&&State.Charm==Item.Chime&&Current==Panel.Walk,"reunion");
+            Expect(State.Ending==route&&State.Done(Job.Signal)&&State.Done(Job.Chart)&&State.Charm==Item.Atlas&&Current==Panel.Walk,"return map");
             Book.ShowPause();for(int i=0;i<5;i++)yield return null;
             Click("save");yield return null;
             var saved=Page(0).Journey;
-            Expect(saved?.Ending==State.Ending&&saved.Done(Job.Signal)&&saved.Charm==Item.Chime,"offline save");
+            Expect(saved?.Ending==State.Ending&&saved.Done(Job.Signal)&&saved.Done(Job.Chart)&&saved.Charm==Item.Atlas,"offline save");
             Click("cover");yield return null;
             Expect(Current==Panel.Cover,"return to main menu");
             Click("continue");for(int i=0;i<6;i++)yield return null;
-            Expect(State.Ending==route&&Current==Panel.Walk&&State.Done(Job.Signal)&&State.Charm==Item.Chime,"load");
+            Expect(State.Ending==route&&Current==Panel.Walk&&State.Done(Job.Signal)&&State.Done(Job.Chart)&&State.Charm==Item.Atlas,"load");
             Snap("homecoming");yield return null;yield return null;
             Expect(frame>0&&shot==null,"presented frames");
         }

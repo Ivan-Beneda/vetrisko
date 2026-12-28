@@ -20,6 +20,8 @@ namespace Vetrisko.Play
             switch(game.Current)
             {
                 case Panel.Cover: break;
+                case Panel.AirBreak: game.ResumeAir();break;
+                case Panel.FlightLog: case Panel.Drift: case Panel.Touchdown: game.Settle();break;
                 case Panel.Confirm: game.Open(leaving?Panel.Pause:Panel.Slots);break;
                 case Panel.Credits: case Panel.Options: case Panel.Guide:
                     game.Open(game.Playing?Panel.Pause:Panel.Cover);break;

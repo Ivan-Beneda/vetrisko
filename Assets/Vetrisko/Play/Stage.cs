@@ -5,7 +5,7 @@ using static UnityEngine.Mathf;
 
 namespace Vetrisko.Play
 {
-    internal sealed class Stage : IDisposable
+    internal sealed partial class Stage : IDisposable
     {
         internal readonly Transform Root;
         public readonly Figure Hero;
@@ -51,6 +51,7 @@ namespace Vetrisko.Play
             Art=new Atelier();
             land=new Landscape(Root,Art);
             Rig=new Perspective(camera);
+            PrepareWing();
             Hero=new Figure("Ada",Root,Art.Wood);
             goat=new Beast("Goat",Root,Art.Wood,.67f);
             kestrel=new Beast("Kestrel",Root,Art.Wood,.76f);
@@ -143,6 +144,7 @@ namespace Vetrisko.Play
         public void Turn(float x,float y,float zoom) => Rig.Rotate(x,y,zoom);
         public void React(Signal cue)
         {
+            if(state.Flight!=null)return;
             if(cue.Sound==Cue.Bell) { chime=1;belltone=cue.Amount; }
             if(cue.Sound==Cue.Warp||cue.Sound==Cue.Defeat) Rig.Snap(state.Pos);
             if(cue.Sound==Cue.Hurt) Rig.Kick(.112f);
@@ -154,6 +156,8 @@ namespace Vetrisko.Play
         {
             clock+=dt;
             if(state==null)return;
+            if(state.Flight!=null){DrawWing(state.Flight,dt,calm);return;}
+            SurveyGround();
             bool speaking=locals.ContainsKey(talking);
             bool conversation=speaking||talking==Point.Wheel;
             V faceCamera=V.Forward;
@@ -167,21 +171,23 @@ namespace Vetrisko.Play
             fx.Visible(!conversation&&!finale);
             Hero.Body.Visible(!conversation&&!finale);
             if(!conversation&&!finale)Hero.Hero(state,Art.White,dt,clock);
+            var right=Rig.Camera.transform.right;
+            V across=new V(right.x,right.z).Unit;
             foreach(var e in locals)
             {
                 V p=Valley.At(e.Key).Pos;
                 V d=state.Pos-p;
                 bool on=state.Visible(e.Key)&&d.Sq<(lean?1521:3249);
                 e.Value.Body.Visible(on);
+                e.Value.Body.Flash(e.Key==talking,Art.Portrait);
                 if(!on)continue;
-                V face=d.Sq<64?d.Unit:V.Forward.Rot(PI+(int)e.Key*.61f);
                 if(e.Key==talking)
                 {
                     float sceneTime=calm?clock:now;
                     e.Value.Idle(p,faceCamera,(int)e.Key*.54f,0,sceneTime);
                     e.Value.Speak(sceneTime,calm);
                 }
-                else e.Value.Idle(p,face,(int)e.Key*.54f,dt,clock);
+                else e.Value.Welcome(p,state.Pos,across,(int)e.Key*.54f,dt,clock);
             }
             foreach(var e in props)
             {
@@ -211,7 +217,10 @@ namespace Vetrisko.Play
                 if(guide)
                 {
                     V dest=Trail();
-                    star.position=Ground.On(dest,2.77f+.12f*Sin(clock*3));
+                    float lift=2.77f+.12f*Sin(clock*3);
+                    Point goal=Pin==Point.None?next:Pin;
+                    star.position=locals.TryGetValue(goal,out var actor)&&V.Dist(Valley.At(goal).Pos,dest)<.1f?
+                        actor.Root.position+Vector3.up*lift:Ground.On(dest,lift);
                     star.localScale=Vector3.one*Clamp(.81f+.021f*(state.Pos-dest).Length,.81f,2.3f);
                     star.rotation=Quaternion.Euler(0,clock*71,0);
                 }
@@ -220,7 +229,8 @@ namespace Vetrisko.Play
                 Set(interact,available);
                 if(available)
                 {
-                    interact.position=Ground.On(near.Pos,.089f);
+                    interact.position=locals.TryGetValue(near.Point,out var person)?
+                        person.Root.position+Vector3.up*.089f:Ground.On(near.Pos,.089f);
                     interact.localScale=Vector3.one*(.84f+.04f*Sin(4*clock));
                 }
                 var target=state.Target;
@@ -346,13 +356,13 @@ namespace Vetrisko.Play
         }
     }
 
-    internal sealed class Perspective
+    internal sealed partial class Perspective
     {
         public readonly Camera Camera;
         public float Yaw { get; private set; }
         public V Ahead=>V.Forward.Rot(Yaw*Deg2Rad);
         Vector3 center;
-        float elevation=13.4f, distance=5.86f,shake,combat,antlers,peal;
+        float elevation=13.4f, distance=5.86f,shake,combat,antlers,peal,clearance;
         bool staged;
         public Perspective(Camera camera){Camera=camera;}
         public void Rotate(float x,float y,float zoom)
@@ -364,7 +374,7 @@ namespace Vetrisko.Play
         public void Kick(float amount) => shake=Max(shake,amount);
         public void Snap(V position)
         {
-            center=Ground.On(position,1.36f); Yaw=0; shake=combat=antlers=peal=0;
+            center=Ground.On(position,1.36f); Yaw=0; shake=combat=antlers=peal=clearance=0;
         }
         public void Reset(V direction)
         { Yaw=Ground.Heading(direction);elevation=13.4f;distance=5.86f; }
@@ -388,7 +398,7 @@ namespace Vetrisko.Play
                 Camera.fieldOfView=narrow?39:36;
                 float tan=Tan(Camera.fieldOfView*.5f*Deg2Rad);
                 // Frame the speaking face in the space actually left by this response.
-                float distance=Clamp(1.05f*scale/(2*tan*Headroom),narrow?3.96f:3.1f,7.15f);
+                float distance=Clamp(.932f*scale/(2*tan*Headroom),narrow?3.39f:2.43f,7.15f);
                 V direction=face;
                 // Turn the close-up away from the back wall of a house or a stone pillar.
                 for(int i=0;i<11;i++)
@@ -485,8 +495,19 @@ namespace Vetrisko.Play
             float extra=antlers*(narrow>.5f?3.9f:3.1f)+combat*.47f+peal*2.8f;
             Vector3 eyeWanted=center-rotation*Vector3.forward*(distance+narrow*1.17f+extra);
             Vector3 pos=eyeWanted;
-            float floor=Valley.Height(pos.x,pos.z);
-            pos.y=Max(pos.y,floor+.46f);
+            // The camera itself can clear a hill while an intervening crest still
+            // hides Ada. Follow a ray from the boots to the desired lens position.
+            Vector3 feet=Ground.On(state.Pos,.086f);
+            float required=0;
+            for(int i=1;i<=16;i++)
+            {
+                float f=i/16f;
+                Vector3 test=Vector3.Lerp(feet,eyeWanted,f);
+                float rise=Valley.Height(test.x,test.z)+.058f+.411f*f-test.y;
+                required=Max(required,rise/f);
+            }
+            clearance=Max(required,clearance*Exp(-dt*(calm?4.7f:7.6f)));
+            pos.y+=clearance;
             if(!calm&&shake>0)
                 pos+=new Vector3(Sin(t*81),Cos(t*73),0)*shake;
             shake=MoveTowards(shake,0,dt*.94f);

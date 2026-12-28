@@ -43,6 +43,20 @@ namespace Vetrisko.Play
             indices.Add(k);indices.Add(k+1);indices.Add(k+2);
             uv.Add(Vector2.zero);uv.Add(Vector2.zero);uv.Add(new Vector2(0,waving));
         }
+        // A two-sided frond. The base and point can share a wind weight with
+        // their neighbours, so the serrated crowns hold together in a gust.
+        public void Frond(Vector3 a,Vector3 b,Vector3 c,Color32 low,Color32 high,float baseSway,float tipSway)
+        {
+            int k=pos.Count;
+            Tri(a,b,c,low,tipSway);
+            colors[k+2]=high;
+            uv[k]=uv[k+1]=new Vector2(1,baseSway);
+            uv[k+2]=new Vector2(1,tipSway);
+            var n=normals[k];
+            if(n.y<0)n=-n;
+            n=(n+Vector3.up*.62f).normalized;
+            normals[k]=normals[k+1]=normals[k+2]=n;
+        }
         public void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color32 color)
         { Tri(a,b,c,color);Tri(c,d,a,color); }
         public void Up(Vector3 a,Vector3 b,Vector3 c,Color32 color)
@@ -115,13 +129,25 @@ namespace Vetrisko.Play
         readonly List<Mesh> custom=new List<Mesh>();
         readonly Dictionary<string,Mesh> reusable=new Dictionary<string,Mesh>();
         readonly List<Material> paint=new List<Material>();
-        public readonly Material Wood,Leaf,Timber,White,Relief,Glaze,Arch,Line,Green,Rust,Ice,Light,Shadow,Spray,River,Marker,Faded,Rock;
+        public readonly Material Wood,Leaf,Timber,White,Relief,Glaze,Arch,Line,Green,Rust,Ice,Light,Shadow,Spray,River,Marker,Faded,Rock,Soil,Reed,Portrait,Walls,Linen,Thread,Flag;
         public Atelier()
         {
             Wood=Make(0xffffff);
+            Linen=Make(0xffffff,.241f);
+            Thread=Make(0xffe7a3,1);
+            Thread.SetFloat("_Cull",0);
+            Flag=Make(0xffffff,.732f);
+            Portrait=Make(0xffffff);
+            Portrait.SetFloat("_Study",1);
+            Walls=Make(0xffffff);
+            Walls.SetFloat("_Study",-1);
+            Walls.SetTexture("_Paper",Resources.Load<Texture2D>("Weather"));
             Leaf=Make(0xffffff,0,.127f);
             Rock=Make(0xffffff);
-            Timber=Make(0xffffff,0,.112f);
+            Reed=Make(0xffffff,0,.094f);
+            Reed.SetFloat("_Cull",0);
+            Timber=Make(0xffffff,0,.118f);
+            Timber.SetFloat("_Cull",0);
             Timber.SetFloat("_Cut",-2);
             Rock.SetFloat("_Cut",-1);
             Arch=Make(0xffffff);Arch.SetFloat("_Cut",-1.42f);
@@ -135,10 +161,19 @@ namespace Vetrisko.Play
             Ice=Make(0x87e8fa,1);
             Shadow=Make(0x544d42,.84f);
             Spray=Make(0xb9eddb,.87f,.21f);
-            River=Make(0xffffff,.39f);
+            River=LandscapeMaterial(true);
+            Soil=LandscapeMaterial(false);
             Marker=Make(0xffe6ae,.72f);
             Faded=Make(0xffffff);
             Faded.SetFloat("_Cut",.83f);
+        }
+        Material LandscapeMaterial(bool water)
+        {
+            var mat=new Material(Resources.Load<Shader>("Relief"));
+            mat.SetTexture("_Paper",Resources.Load<Texture2D>("Weather"));
+            mat.SetFloat("_Water",water?1:0);
+            paint.Add(mat);
+            return mat;
         }
         Material Make(int color,float glow=0,float wind=0)
         {
@@ -150,6 +185,7 @@ namespace Vetrisko.Play
         }
         public Mesh Keep(Brush brush,string name)
         { var mesh=brush.Finish(name);custom.Add(mesh);return mesh; }
+        public Mesh Keep(Mesh mesh) { custom.Add(mesh);return mesh; }
         public Mesh Known(string name,Action<Brush> draw)
         {
             if(reusable.TryGetValue(name,out var mesh)) return mesh;
@@ -162,6 +198,12 @@ namespace Vetrisko.Play
             var node=Ground.Node(name,parent);
             Ground.MeshAt(node,mesh,mat,shadow);
             return node;
+        }
+        public Transform Plant(string name,Transform parent,Brush b,Material mat,bool shadow=false)
+        {
+            var mesh=Keep(b,name);
+            mesh.UploadMeshData(true);
+            return Put(name,parent,mesh,mat,shadow);
         }
         public Transform Put(string name,Transform parent,Brush b,Material mat,bool shadow=false)
             =>Put(name,parent,Keep(b,name),mat,shadow);

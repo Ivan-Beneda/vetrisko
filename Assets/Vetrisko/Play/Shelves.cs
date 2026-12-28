@@ -155,7 +155,8 @@ namespace Vetrisko.Play
         }
         void Suspend()
         {
-            if(playing&&Current==Panel.Walk)Open(Panel.Pause);
+            if(playing&&Current==Panel.Soaring)Open(Panel.AirBreak);
+            else if(playing&&Current==Panel.Walk)Open(Panel.Pause);
             else SaveIfChanged();
             if(needsPrefs)RememberOptions();
         }

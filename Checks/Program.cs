@@ -15,6 +15,7 @@ static class Program
     {
         CheckWorld();
         WaterNetwork();
+        ChartChecks.Courses();
         foreach(bool english in new[]{false,true})
         foreach(bool story in new[]{false,true})
         foreach(Route path in new[]{Route.Hearth,Route.March,Route.Free})
@@ -25,7 +26,7 @@ static class Program
         Fuzz();
         Footpath.Check();
         Recovery.CheckAll();
-        Console.WriteLine($"Passed {checks:N0} assertions. 24 story routes, 18 full walks with the signal, water lock, plates, geometry, trades and combat.");
+        Console.WriteLine($"Passed {checks:N0} assertions. 24 story routes, 18 full walks with the signal, water lock, plates, flight, handover, geometry, trades and combat.");
     }
     static void CheckWorld()
     {
@@ -157,6 +158,8 @@ static class Program
         Act(a,Point.Ranger,Choice.ClaimHunt);
         Check(a.Count(Item.Mail)==1,"armour");
         Signal(a);
+        Recovery.Legacy(a,true);
+        ChartChecks.Quest(a);
         foreach(Job j in Enum.GetValues<Job>()) Check(a.Objective(j).Length>0&&a.Story(j).Length>0,"journal "+j);
     }
     static void WaterNetwork()
