@@ -7,7 +7,7 @@ using System.Linq;
 
 namespace Vetrisko
 {
-    internal enum ActionKind { Step, Learn, Wear, Meet, Camp, Harvest, Cache, Symbol, Ferry, Epilogue, Glide }
+    internal enum ActionKind { Step, Learn, Wear, Meet, Camp, Harvest, Cache, Symbol, Ferry, Epilogue, Glide, Respond }
     internal readonly struct Request
     {
         public readonly ActionKind Kind;
@@ -18,7 +18,7 @@ namespace Vetrisko
         { Kind=k;Input=motion;Value=arg;Site=site; }
     }
 
-    internal sealed class Trip
+    internal sealed partial class Trip
     {
         readonly Adventure play;
         int blocked;

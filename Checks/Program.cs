@@ -16,6 +16,7 @@ static class Program
         CheckWorld();
         WaterNetwork();
         ChartChecks.Courses();
+        GlassChecks.CheckAll();
         foreach(bool english in new[]{false,true})
         foreach(bool story in new[]{false,true})
         foreach(Route path in new[]{Route.Hearth,Route.March,Route.Free})
@@ -26,7 +27,7 @@ static class Program
         Fuzz();
         Footpath.Check();
         Recovery.CheckAll();
-        Console.WriteLine($"Passed {checks:N0} assertions. 24 story routes, 18 full walks with the signal, water lock, plates, flight, handover, geometry, trades and combat.");
+        Console.WriteLine($"Passed {checks:N0} assertions. 24 story routes, 18 full walks with the signal, water lock, plates, flight, handover, both lanterns, geometry, trades and combat.");
     }
     static void CheckWorld()
     {

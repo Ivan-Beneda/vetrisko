@@ -71,6 +71,14 @@ static class Recovery
             using var reader=new BinaryReader(page);
             return Adventure.ReadChapter(reader);
         }
+        var prior=Fixture(24,10,38,game.Focus);
+        Check(prior!=null&&prior.Ending==game.Ending&&prior.Coins==game.Coins&&prior.Charm==game.Charm&&
+            prior.Focus==game.Focus&&prior.Done(Job.Chart)==game.Done(Job.Chart)&&!prior.Begun(Job.Sisters),
+            "1.2 untouched on first load");
+        Check(Fixture(24,10,38,Job.Sisters)==null&&Fixture(24,10,39)==null&&Fixture(24,11,38)==null&&
+            Fixture(25,10,38)==null&&Fixture(27,10,38)==null&&Fixture(24,13,44)==null,"reject mixed 1.2 / 1.3");
+        RoundTrip(prior);
+        if(game.Done(Job.Chart))return;
         if(signal)
         {
             var returned=Fixture(23,9,37);
@@ -145,6 +153,9 @@ static class Recovery
             x=>x.pack[(int)Item.Journal]=1,x=>x.Rest=(Point)65,x=>x.Mark(Point.Mill),
             x=>x.Mark(Point.Wheel),x=>x.Mark(Point.Beacon),x=>x.Mark(Point.Father),x=>x.Give(Item.Chime),
             x=>x.Focus=Job.Signal,x=>x.Focus=Job.Chart,x=>x.Mark(Point.Sail),x=>x.Give(Item.Atlas),
+            x=>x.Focus=Job.Sisters,x=>x.Focus=Job.Kiln,x=>x.Focus=Job.Light,x=>x.Mark(Point.Glassmaker),x=>x.Mark(Point.Skipper),
+            x=>x.Mark(Point.Furnace),x=>x.Mark(Point.Crucible),x=>x.Mark(Point.FerryLamp),x=>x.Mark(Point.RoadLamp),
+            x=>x.Give(Item.Sliver),x=>x.Give(Item.Prism),x=>x.Give(Item.Lens),x=>x.jobs[(int)Job.Light]=2,
             x=>x.jobs[(int)Job.Chart]=1,x=>x.herbs[0]=450,x=>x.rocks[0]=float.NaN,x=>x.PersonalBest=-1})
         {
             var broken=new Adventure();breakIt(broken);

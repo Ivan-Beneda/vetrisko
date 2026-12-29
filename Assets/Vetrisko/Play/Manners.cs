@@ -5,8 +5,8 @@ namespace Vetrisko.Play
 {
     internal sealed partial class Figure
     {
-        Transform eyes,gaze,brows,mouth,work;
-        Vector3 eyeStart,browsStart;
+        Transform work;
+        FaceLine leftEye,rightEye;
         float offset;
         V room,aside;
         float gait,footfall;
@@ -54,31 +54,10 @@ namespace Vetrisko.Play
 
         void FaceRig(string name)
         {
-            eyes=Body.Part("Eyes");gaze=Body.Part("Look");
-            brows=Body.Part("Brows");mouth=Body.Part("Mouth");
+            leftEye=new FaceLine(Body,-1);rightEye=new FaceLine(Body,1);
             work=Body.Part("Work");
             if(work)work.gameObject.SetActive(false);
-            eyeStart=gaze.localPosition;
-            browsStart=brows.localPosition;
             foreach(char c in name) offset+=.027f*c;
-        }
-
-        // A brief glance, a longer fixation and an independent eyelid beat.
-        // Deliberately unsynchronised across villagers. No recorded speech.
-        void Expression(float t,bool speaking=false,bool quiet=false,float tense=0)
-        {
-            float u=t+offset;
-            float blink=quiet?0:1-SmoothStep(0,1,Abs(Repeat(u+.083f*Sin(u*1.567f),3.928f)-.646f)/.102f);
-            float thought=quiet?0:Sin(u*1.378f+.35f*Sin(u*2.08f));
-            float glance=SmoothStep(0,1,(Abs(thought)-.631f)*3.81f)*Sign(thought);
-            float say=speaking&&!quiet?SmoothStep(0,1,.36f+Sin(u*2.37f)*.92f):0;
-            float lip=say*(.53f+.38f*Sin(u*14)+.09f*Sin(u*29));
-            float emphasis=say*(.61f+.39f*Sin(u*4.4f));
-            eyes.localScale=new Vector3(1,Max(.062f,1-blink-tense*.13f),1);
-            gaze.localPosition=eyeStart+new Vector3(.006f*glance,quiet?0:.002f*Sin(u*2.051f)-tense*.002f,0);
-            brows.localPosition=browsStart+Vector3.up*(emphasis*.0082f-.002f*blink-tense*.002f);
-            brows.localRotation=Quaternion.Euler(0,0,(1.27f+emphasis*2.6f)*glance);
-            mouth.localScale=new Vector3(1+lip*.106f,1+lip*.864f+tense*.276f,1);
         }
 
         // Two segment solve in rest chest coordinates. Both hands follow their
@@ -89,7 +68,9 @@ namespace Vetrisko.Play
             var fore=Body.Part(right?"WristR":"WristL");
             float side=right?1:-1;
             var palm=new Vector3(side*.026f,-.232f,.16f);
-            var delta=handle-chestBase-upper.localPosition;
+            var shoulder=upper.parent;
+            var armStart=torso+chest.InverseTransformPoint(upper.position);
+            var delta=Quaternion.Inverse(shoulder.localRotation)*(handle-armStart);
             float a=fore.localPosition.magnitude,b=palm.magnitude;
             float distance=Clamp(delta.magnitude,Abs(a-b)+.006f,a+b-.004f);
             Vector3 axis=delta.normalized;
@@ -110,7 +91,7 @@ namespace Vetrisko.Play
             void Hold(Vector3 center,Vector3 angle,Vector3? left,Vector3? right)
             {
                 var spin=Quaternion.Euler(angle);
-                work.localPosition=center-chestBase;
+                work.localPosition=center-torso;
                 work.localRotation=spin;
                 if(left.HasValue)Reach(false,center+spin*left.Value);
                 if(right.HasValue)Reach(true,center+spin*right.Value);
@@ -119,6 +100,16 @@ namespace Vetrisko.Play
             float pitch=observe*18;
             switch(Body.Name)
             {
+                case "Ruza":
+                    float turn=.5f+.5f*Sin(u*1.14f);
+                    Hold(new Vector3(.064f,1.122f+turn*.126f,.331f),
+                        new Vector3(u*83,11*wave,3+lift*14),l*.167f,r*.133f);
+                    pitch=observe*22;
+                    break;
+                case "Zora":
+                    Hold(new Vector3(.291f,.938f+.037f*lift,.222f),
+                        new Vector3(7+7*wave,46,5+7*lift),null,Vector3.up*.167f);
+                    break;
                 case "Mila":
                     float sift=.042f*Sin(u*8.2f)*(.64f+.33f*lift);
                     Hold(new Vector3(sift,1.05f+lift*.046f,.388f),

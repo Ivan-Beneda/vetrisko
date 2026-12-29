@@ -130,9 +130,19 @@ namespace Vetrisko.Play
         readonly Dictionary<string,Mesh> reusable=new Dictionary<string,Mesh>();
         readonly List<Material> paint=new List<Material>();
         public readonly Material Wood,Leaf,Timber,White,Relief,Glaze,Arch,Line,Green,Rust,Ice,Light,Shadow,Spray,River,Marker,Faded,Rock,Soil,Reed,Portrait,Walls,Linen,Thread,Flag;
+        public readonly Material Glass,Furnace,Opal,Flame,Pulse,Firefly,Afterglow;
         public Atelier()
         {
             Wood=Make(0xffffff);
+            Glass=Make(0xffffff);
+            Glass.SetFloat("_Study",2);Glass.SetFloat("_Cut",-.5f);
+            Furnace=Make(0xffffff);
+            Furnace.SetFloat("_Study",2);Furnace.SetFloat("_Cut",-1.39f);
+            Opal=Make(0xffffff);Opal.SetFloat("_Study",4);
+            Flame=Make(0xffffff);Flame.SetFloat("_Study",3);
+            Pulse=Bloom(0x64eaea,.68f);
+            Firefly=Bloom(0xff9541,.652f);
+            Afterglow=Bloom(0xffecba,.38f);
             Linen=Make(0xffffff,.241f);
             Thread=Make(0xffe7a3,1);
             Thread.SetFloat("_Cull",0);
@@ -175,6 +185,16 @@ namespace Vetrisko.Play
             paint.Add(mat);
             return mat;
         }
+        Material Bloom(int color,float strength)
+        {
+            var mat=new Material(Resources.Load<Shader>("KilnLight"));
+            var ink=((Color)Tones.Paint(color)).linear;
+            ink.a=strength;
+            mat.SetColor("_Ink",ink);
+            paint.Add(mat);
+            return mat;
+        }
+
         Material Make(int color,float glow=0,float wind=0)
         {
             var mat=new Material(Resources.Load<Shader>("Facet"));

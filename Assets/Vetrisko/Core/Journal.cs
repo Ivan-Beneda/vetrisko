@@ -14,6 +14,9 @@ namespace Vetrisko
             Job.Archive=>T("Štyri listy","Four letters"),
             Job.Signal=>T("Otcov signál","Father’s signal"),
             Job.Chart=>T("Mapa návratu","A map home"),
+            Job.Sisters=>T("Dve polovice","Two halves"),
+            Job.Kiln=>T("Studená pec","The cold kiln"),
+            Job.Light=>T("Druhé svetlo","A second light"),
             _=>T("Skúška kruhu","Trial of the ring")
         };
 
@@ -35,6 +38,16 @@ namespace Vetrisko
                     if(!GateOpen) return Point.Lock;
                     if(Guarded(Point.Tower)) return Point.Tower;
                     return !Marked(Point.Farewell)?Point.Farewell:Point.Tower;
+                case Job.Sisters:
+                    if(!Marked(Point.Mill))return Point.None;
+                    if(Marked(Point.Glassmaker))return Point.Skipper;
+                    if(Marked(Point.Skipper))return Point.Glassmaker;
+                    return Pos.X>28?Point.Skipper:Point.Glassmaker;
+                case Job.Kiln: return Begun(job)?Point.Furnace:Point.None;
+                case Job.Light:
+                    if(!Begun(job))return Point.None;
+                    if(!Marked(Point.Crucible))return Point.Furnace;
+                    return Pos.X>28?Point.Skipper:Point.Glassmaker;
                 case Job.Chart:
                     if(!Begun(job))return Point.None;
                     if(Marked(Point.Sail))return Point.Home;
@@ -104,6 +117,7 @@ namespace Vetrisko
         public string Objective(Job job)
         {
             if(Done(job) && (job!=Job.Arena||!TrialRunning)) return job==Job.Valley?EndingName(Ending):T("Splnené","Complete");
+            if(job==Job.Sisters||job==Job.Kiln||job==Job.Light)return GlassObjective(job);
             if(job==Job.Chart)
             {
                 if(!Begun(job))return T("Nájdi Pavla","Find Pavol");
@@ -153,6 +167,7 @@ namespace Vetrisko
 
         public string Story(Job j)
         {
+            if(j==Job.Sisters||j==Job.Kiln||j==Job.Light)return GlassStory(j);
             if(j==Job.Chart)
             {
                 if(Done(j))return Homing()+T(

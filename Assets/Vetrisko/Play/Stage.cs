@@ -13,6 +13,7 @@ namespace Vetrisko.Play
         internal readonly Atelier Art;
         readonly Landscape land;
         readonly RelayWorks relay;
+        readonly Glassworks glass;
         readonly Dictionary<Point,Figure> locals=new Dictionary<Point,Figure>();
         readonly Dictionary<Point,Sculpture> props=new Dictionary<Point,Sculpture>();
         readonly List<Transform> herbs=new List<Transform>(),ore=new List<Transform>();
@@ -71,6 +72,7 @@ namespace Vetrisko.Play
                 }
             });
             relay=new RelayWorks(Art,Root,ring,seal);
+            glass=new Glassworks(Art,Root,Hero);
             star=Art.Put("Next",Root,seal,Art.Line);
             compass=Art.Put("Reach",Root,ring,Art.Line);
             interact=Art.Put("Touch",Root,ring,Art.Ice);
@@ -84,7 +86,7 @@ namespace Vetrisko.Play
             {
                 if(p.IsPerson || p.Id==Point.Lock)
                 {
-                    string name=p.Id==Point.Lock?"Tana":p.Sk.Split(' ')[0];
+                    string name=p.Id==Point.Lock?"Tana":p.Id==Point.Glassmaker?"Ruza":p.Sk.Split(' ')[0];
                     float scale=p.Id switch {
                         Point.Forge=>1.15f,Point.Apprentice=>.86f,Point.Farewell=>1.09f,Point.Courier=>.938f,
                         Point.Scribe=>.952f,Point.Home=>.977f,_=>1
@@ -152,10 +154,23 @@ namespace Vetrisko.Play
             if(cue.Sound==Cue.Knock||cue.Sound==Cue.Blast) Rig.Kick(.074f);
             fx.React(cue,state.Face);
         }
-        public void Draw(float dt,float now,bool title,bool paused,bool calm,bool finale=false,Point talking=Point.None)
+        float lineStart;
+        bool freshLine;
+        public void StartLine()=>freshLine=true;
+
+        public void Draw(float dt,float now,bool title,bool paused,bool calm,bool finale=false,Point talking=Point.None,
+            LanternStory memory=null)
         {
             clock+=dt;
+            if(freshLine){lineStart=now;freshLine=false;}
             if(state==null)return;
+            if(memory!=null){MemoryView(memory,calm);return;}
+            if(onLocation)
+            {
+                onLocation=false;
+                Rig.ResumeAfterword();
+                glass.FinishReunion();
+            }
             if(state.Flight!=null){DrawWing(state.Flight,dt,calm);return;}
             SurveyGround();
             bool speaking=locals.ContainsKey(talking);
@@ -170,7 +185,9 @@ namespace Vetrisko.Play
             relay.Step(state,dt,clock,chime,calm,lean,finale);
             fx.Visible(!conversation&&!finale);
             Hero.Body.Visible(!conversation&&!finale);
-            if(!conversation&&!finale)Hero.Hero(state,Art.White,dt,clock);
+            if(title&&!conversation&&!finale)Hero.Lookout(Rig.Camera,Art.Portrait,clock,calm);
+            else if(!conversation&&!finale)Hero.Hero(state,Art.White,dt,clock);
+            glass.Step(state,Hero,Rig.Camera,title&&!conversation,conversation||finale,dt,clock,calm,lean);
             var right=Rig.Camera.transform.right;
             V across=new V(right.x,right.z).Unit;
             foreach(var e in locals)
@@ -185,7 +202,7 @@ namespace Vetrisko.Play
                 {
                     float sceneTime=calm?clock:now;
                     e.Value.Idle(p,faceCamera,(int)e.Key*.54f,0,sceneTime);
-                    e.Value.Speak(sceneTime,calm);
+                    e.Value.Speak(sceneTime,calm,now-lineStart,state,talking);
                 }
                 else e.Value.Welcome(p,state.Pos,across,(int)e.Key*.54f,dt,clock);
             }
@@ -212,7 +229,7 @@ namespace Vetrisko.Play
             {
                 var next=state.Guide(state.Focus);
                 var near=state.Nearest();
-                bool guide=ShowGuide&&(next!=Point.None||Pin!=Point.None||state.Ringing);
+                bool guide=ShowGuide&&state.Refraction==null&&(next!=Point.None||Pin!=Point.None||state.Ringing);
                 Set(star,guide);
                 if(guide)
                 {
@@ -234,12 +251,12 @@ namespace Vetrisko.Play
                     interact.localScale=Vector3.one*(.84f+.04f*Sin(4*clock));
                 }
                 var target=state.Target;
-                bool selected=target!=null&&target.Alive&&target.Alert;
+                bool selected=target!=null&&target.Alive&&target.Alert&&target.Kind!=Breed.Newt;
                 Set(compass,selected);
                 if(selected){compass.position=Ground.On(target.Pos,.083f);compass.localScale=Vector3.one*(target.Size+.32f);}
             }
             else {Set(star,false);Set(compass,false);Set(interact,false);}
-            if(conversation||finale)
+            if(conversation||finale||state.Refraction?.Attached==true)
             {
                 goat.Body.Visible(false);fox.Body.Visible(false);kestrel.Body.Visible(false);
             }
@@ -297,6 +314,7 @@ namespace Vetrisko.Play
             for(;i<state.Foes.Count;i++)
             {
                 Foe source=state.Foes[i];
+                if(source.Kind==Breed.Newt)break;
                 if(i==foes.Count)foes.Add(MakeFoe(source));
                 Actor actor=foes[i];
                 if(actor.Source!=source)
@@ -364,6 +382,7 @@ namespace Vetrisko.Play
         Vector3 center;
         float elevation=13.4f, distance=5.86f,shake,combat,antlers,peal,clearance;
         bool staged;
+        Refraction arcCamera;
         public Perspective(Camera camera){Camera=camera;}
         public void Rotate(float x,float y,float zoom)
         {
@@ -374,31 +393,32 @@ namespace Vetrisko.Play
         public void Kick(float amount) => shake=Max(shake,amount);
         public void Snap(V position)
         {
-            center=Ground.On(position,1.36f); Yaw=0; shake=combat=antlers=peal=clearance=0;
+            center=Ground.On(position,1.36f); Yaw=0; arcCamera=null; shake=combat=antlers=peal=clearance=0;
         }
         public void Reset(V direction)
         { Yaw=Ground.Heading(direction);elevation=13.4f;distance=5.86f; }
         public float Headroom=.58f;
+        public bool Beside;
+        public void ResumeAfterword()=>staged=true;
         public V FrameMeeting(Adventure state,Point site,float scale)
         {
             staged=true;
             var subject=Valley.At(site).Pos;
-            bool narrow=Camera.aspect<.9f;
             Vector3 eye,focus;
             V face=(state.Pos-subject).Unit;
             if(face.Sq<.5f)face=state.Face*-1;
             if(site==Point.Wheel)
             {
                 eye=new Vector3(81,2.97f,-51.27f);
-                focus=new Vector3(77,narrow?-1.49f:-.15f,-59.4f);
+                focus=new Vector3(77,Camera.aspect<.9f?-1.49f:-.15f,-59.4f);
                 Camera.fieldOfView=47;
             }
             else
             {
-                Camera.fieldOfView=narrow?39:36;
+                Camera.fieldOfView=Beside?34:37;
                 float tan=Tan(Camera.fieldOfView*.5f*Deg2Rad);
                 // Frame the speaking face in the space actually left by this response.
-                float distance=Clamp(.932f*scale/(2*tan*Headroom),narrow?3.39f:2.43f,7.15f);
+                float distance=Beside?1.76f*scale:Clamp(.681f*scale/(2*tan*Headroom),1.89f,5.04f);
                 V direction=face;
                 // Turn the close-up away from the back wall of a house or a stone pillar.
                 for(int i=0;i<11;i++)
@@ -415,12 +435,18 @@ namespace Vetrisko.Play
                 }
                 var anchor=Ground.On(subject);
                 float y=1.521f*scale;
-                float eyeHeight=y+.165f;
-                float row=Clamp(.535f*Headroom,.11f,.41f);
-                float pitch=Atan(.165f/distance)+Atan((1-2*row)*tan);
+                float eyeHeight=y+.079f;
+                float row=Beside?.343f:Clamp(.486f*Headroom,.111f,.41f);
+                float pitch=Atan(.079f/distance)+Atan((1-2*row)*tan);
                 eye=anchor+Ground.Flat(direction)*distance+Vector3.up*eyeHeight;
                 focus=anchor+Vector3.up*(eyeHeight-distance*Tan(pitch));
-                face=direction;
+                face=Beside?direction.Rot(-.137f):direction;
+                if(Beside)
+                {
+                    var q=Quaternion.LookRotation(focus-eye);
+                    float offset=Atan(.421f*Camera.aspect*tan)*Rad2Deg;
+                    focus=eye+q*Quaternion.Euler(0,offset,0)*Vector3.forward;
+                }
             }
             Camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(focus-eye));
             return face;
@@ -456,19 +482,50 @@ namespace Vetrisko.Play
             Camera.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(subject-eye)*Quaternion.Euler(tilt,pan,0));
         }
 
+        // The arc faces west. North is always screen-right. Both side
+        // receivers remain in frame on a portrait phone as well as a PC.
+        bool FrameLight(Adventure state)
+        {
+            var g=state.Refraction;
+            if(g==null||g.Frail)
+            {
+                if(arcCamera==null)return false;
+                var at=Refraction.Centre;
+                if(g==null)at=Valley.At(Point.Furnace).Pos;
+                V direction=at-state.Pos;
+                if(direction.Sq>.16f)Yaw=Ground.Heading(direction.Unit);
+                arcCamera=null;
+                center=Ground.On(state.Pos,1.36f);
+                return false;
+            }
+            arcCamera=g;staged=true;
+            Yaw=270;shake=clearance=0;
+            float narrow=Clamp01((1.27f-Camera.aspect)*1.62f);
+            float slope=21.5f+narrow*15;
+            var target=Ground.On(Refraction.Centre,.64f)+Vector3.right*.89f;
+            float fov=Lerp(46.4f,51f,narrow);
+            float half=Tan(fov*.5f*Deg2Rad)*Camera.aspect;
+            float radius=Max(17.2f,6.45f/Max(half,.159f)+3.6f);
+            var view=Quaternion.Euler(slope,Yaw,0);
+            Camera.fieldOfView=fov;
+            Camera.transform.SetPositionAndRotation(target-view*Vector3.forward*radius,view);
+            return true;
+        }
+
         public void Step(Adventure state,float dt,float t,bool title,bool calm,bool finale=false)
         {
             var lens=Camera.transform;
             if(finale){Postcard(state.Ending,t,calm);return;}
             if(title)
             {
-                float glide=calm?0:Sin(t*.096f);
-                Vector3 eye=new Vector3(1.81f+glide*2.04f,6.64f,-29.47f+glide);
+                float glide=calm?0:Sin(t*.126f);
+                Vector3 eye=new Vector3(1.685f+glide*.64f,6.48f,-29.1f+glide*.39f);
                 lens.position=eye;
-                lens.rotation=Quaternion.LookRotation(new Vector3(-5.372f,4.187f,.172f)-eye);
-                Camera.fieldOfView=47;
+                lens.rotation=Quaternion.LookRotation(new Vector3(Camera.aspect<.9f?-5.03f:-10.37f,4.62f,.172f)-eye);
+                Camera.fieldOfView=Camera.aspect<.9f?45:41;
                 return;
             }
+            if(FrameLight(state))return;
             float narrow=Camera.aspect<1?1:0;
             if(staged)
             {
@@ -491,6 +548,7 @@ namespace Vetrisko.Play
             antlers=Lerp(antlers,boss,chase);
             peal=Lerp(peal,state.Ringing?1:0,chase);
             float lift=Min(56,elevation+combat*5.2f+antlers*15.3f+peal*13.4f);
+            if(state.Refraction!=null)lift=Max(lift,26);
             var rotation=Quaternion.Euler(Max(elevation,lift),Yaw,0);
             float extra=antlers*(narrow>.5f?3.9f:3.1f)+combat*.47f+peal*2.8f;
             Vector3 eyeWanted=center-rotation*Vector3.forward*(distance+narrow*1.17f+extra);

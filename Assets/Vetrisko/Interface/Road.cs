@@ -71,6 +71,7 @@ namespace Vetrisko.Play
             PrintSymbol(keys,"Tonic","mini");
             remedy=Text(keys,"","small");
             TouchLayout();
+            MakeSight();
             goalClock=Max(goalClock,2.4f);
             lastLevel=lastHp=-1;
             uiWait=0;
@@ -84,6 +85,7 @@ namespace Vetrisko.Play
 
         string Species(Foe f)=>f.Kind switch {
             Breed.Hart=>T("Mosadzný jeleň","Brass hart"),
+            Breed.Newt=>T("Sklený mlok","Glass newt"),
             Breed.Moth=>T("Mora","Moth"),
             Breed.Warden=>T("Strážca","Warden"),
             _=>T("Železný pes","Iron hound")
@@ -161,6 +163,7 @@ namespace Vetrisko.Play
                 hud.EnableInClassList("wounded",A.Hp*4<=A.HpMax);
             }
             GaugeValues();
+            if(Sight(dt))return;
             FollowFoe();
             bool guide=game.ShowCompass&&HasAim;
             game.World.ShowGuide=game.ShowCompass;
@@ -249,14 +252,17 @@ namespace Vetrisko.Play
             return "";
         }
 
+        // Keep feedback in step with the displayed game, including fixed
+        // frame capture. Wall time makes receipts linger during a fast run.
+        float noticeClock;
         void Notice(string message,bool good)
         {
             if(news==null||string.IsNullOrWhiteSpace(message))return;
             BrowserHints.Read(message);
-            int limit=Tall&&game.Touch&&A.Battling?1:Tall||game.Touch?2:3;
+            int limit=A.Refraction!=null||Tall&&game.Touch&&A.Battling?1:Tall||game.Touch?2:3;
             while(messages.Count>=limit){messages[0].label.RemoveFromHierarchy();messages.RemoveAt(0);}
             L word=Text(news,message,"small message "+(good?"mint":"coin"));
-            messages.Add((word,Time.unscaledTime+3.1f));
+            messages.Add((word,noticeClock+(A.Refraction!=null?1.27f:3.1f)));
         }
 
         void Respond(Signal s)
@@ -280,28 +286,29 @@ namespace Vetrisko.Play
             if(s.Sound!=Cue.Hit&&s.Sound!=Cue.Heal&&s.Sound!=Cue.Hurt)return;
             L burst=Text(sparks,(s.Sound==Cue.Heal?"+":"−")+s.Amount,
                 "scratch "+(s.Sound==Cue.Heal?"mint":s.Sound==Cue.Hurt?"rust":"coin"));
-            hits.Add((burst,Ground.On(s.Pos,1.9f),Time.unscaledTime));
+            hits.Add((burst,Ground.On(s.Pos,1.9f),noticeClock));
         }
 
         void ReadNews(float dt)
         {
+            noticeClock+=dt;
             alertTime=Max(0,alertTime-dt);
             hud.EnableInClassList("hurt",alertTime>0&&!game.Calm);
             for(int i=messages.Count-1;i>=0;i--)
             {
                 var m=messages[i];
-                float left=m.finish-Time.unscaledTime;
+                float left=m.finish-noticeClock;
                 if(left<=0){m.label.RemoveFromHierarchy();messages.RemoveAt(i);continue;}
                 if(!game.Calm)
                 {
                     m.label.style.opacity=Clamp01(left*3);
-                    float ease=Clamp01((left-2.86f)/.24f);
+                    float ease=Clamp01((left-(A.Refraction!=null?1.03f:2.86f))/.24f);
                     m.label.style.translate=new Translate(29*ease*ease,0);
                 }
             }
             for(int i=hits.Count-1;i>=0;i--)
             {
-                var h=hits[i];float age=Time.unscaledTime-h.start;
+                var h=hits[i];float age=noticeClock-h.start;
                 if(age>.94f){h.label.RemoveFromHierarchy();hits.RemoveAt(i);continue;}
                 Vector3 v=game.World.Rig.Camera.WorldToViewportPoint(h.position);
                 Toggle(h.label,v.z>.1f);

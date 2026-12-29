@@ -22,7 +22,7 @@ namespace Vetrisko.Play
             public void Write(string key,string value)=>pages[key]=value;
         }
 
-        bool quickCheck,printing,film,arrivalOnly,checkError;
+        bool quickCheck,printing,film,arrivalOnly,lightOnly,atLight,checkError;
         int shown,checkedSteps,presses;
         int frame,mark,until;
         string folder,caption;
@@ -53,7 +53,8 @@ namespace Vetrisko.Play
             StoryMode=!quickCheck;
             printing=IsRun("-vetrisko-shots");
             arrivalOnly=IsRun("-vetrisko-arrival");
-            film=arrivalOnly||IsRun("-vetrisko-film");
+            lightOnly=IsRun("-vetrisko-light");
+            film=arrivalOnly||lightOnly||IsRun("-vetrisko-film");
             Application.runInBackground=true;
             Time.captureFramerate=30;
             Application.logMessageReceived+=RecordFailure;
@@ -135,7 +136,7 @@ namespace Vetrisko.Play
                         }
                     }
                 }
-                bool take=film&&frame<until&&shown<2580;
+                bool take=film&&frame<until&&shown<3240;
                 if(shot!=null||take)
                 {
                     Texture2D screen;
@@ -173,7 +174,9 @@ namespace Vetrisko.Play
         void Snap(string name,int frames=0)
         {
             if(printing)shot=(++mark).ToString("D2")+"-"+name;
+            if(lightOnly&&atLight)Debug.Log($"VETRISKO CUT {name} frame={frame} next={shown}");
             if(arrivalOnly&&name!="mill-approach")return;
+            if(lightOnly&&!atLight&&name!="cover"&&name!="valley"&&name!="mila")return;
             if(film && frames>0 && frame>=until)
             {until=frame+frames;caption=name;}
         }
@@ -200,7 +203,7 @@ namespace Vetrisko.Play
             int steps=0;
             var run=RunCampaign();
             bool success=false;
-            while(!checkError&&steps++<12500)
+            while(!checkError&&steps++<19500)
             {
                 bool more=false;
                 try { more=run.MoveNext(); }
@@ -487,6 +490,11 @@ namespace Vetrisko.Play
             Click("continue");for(int i=0;i<6;i++)yield return null;
             Expect(State.Ending==route&&Current==Panel.Walk&&State.Done(Job.Signal)&&State.Done(Job.Chart)&&State.Charm==Item.Atlas,"load");
             Snap("homecoming");yield return null;yield return null;
+            if(!arrivalOnly)
+            {
+                atLight=true;
+                foreach(var wait in ProveLight(route,route==Route.Hearth||IsRun("-vetrisko-ferry")))yield return null;
+            }
             Expect(frame>0&&shot==null,"presented frames");
         }
     }

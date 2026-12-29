@@ -23,6 +23,8 @@ namespace Vetrisko.Play
             new V[]{new V(0,-19),new V(-9,-22),new V(-15,-14),new V(-23,-13),new V(-34,-6),
                 new V(-46,-2),new V(-58,7),new V(-69,15),new V(-78,25),new V(-93,25),new V(-101,7)},
             new V[]{new V(-33,-7),new V(-38,-23),new V(-46,-32),new V(-65,-38)},
+            new V[]{new V(-69,-38),new V(-78,-40),new V(-82,-43),new V(-92,-43)},
+            new V[]{new V(-95,-21),new V(-94,-29),new V(-87,-35),new V(-85,-43)},
             new V[]{new V(0,-23),new V(11,-21),new V(22,-18),new V(34,-17),new V(42,-8),
                 new V(49,11),new V(53,21),new V(68,25),new V(77,34),new V(91,26),new V(96,13)},
             new V[]{new V(-1,-11),new V(11,-9),new V(21,-5),new V(30,-12),new V(31,-17)},
@@ -88,7 +90,9 @@ namespace Vetrisko.Play
             float road=RoadDistance(p);
             float plaza=V.Dist(p,new V(0,-14));
             float arena=V.Dist(p,Valley.At(Point.Trial).Pos);
-            float ring=SmoothStep(0,1,(14-arena)*.62f);
+            float glass=SmoothStep(0,1,(15.8f-V.Dist(p,Refraction.Centre))*.45f);
+            general=Color32.Lerp(general,Color32.Lerp(Paint(0x41394d),Paint(0x664259),field),glass);
+            float ring=Max(glass,SmoothStep(0,1,(14-arena)*.62f));
             float court=SmoothStep(0,1,(14-V.Dist(p,new V(0,96)))*.41f);
             float stone=SmoothStep(0,1,(9-plaza)*.45f);
             float seam=SmoothStep(0,1,1-Abs(arena-11)*.87f);
@@ -352,7 +356,7 @@ namespace Vetrisko.Play
             for(int k=0;k<680;k++)
             {
                 var p=new V(b.Next(-108,108),b.Next(-54,44));
-                if(RoadDistance(p)>2.35f || !Valley.Walkable(p,true))continue;
+                if(RoadDistance(p)>2.35f || !Valley.Walkable(p,true)||V.Dist(p,Refraction.Centre)<14)continue;
                 b.Stone(Ground.On(p,-.029f),new Vector3(.22f,.065f,.16f),0xbaa17a,5);
             }
             for(int i=0;i<38;i++)
@@ -360,6 +364,7 @@ namespace Vetrisko.Play
                 var r=Brush.Circle(i*2*PI/38);
                 var trial=Valley.At(Point.Trial).Pos;
                 var v=trial+new V(r.x,r.z)*13.76f;
+                if(RoadDistance(v)<1.893f)continue;
                 b.Stone(Ground.On(v),new Vector3(.54f,i%5==1?2.45f:.518f,.42f),0x7f7a72);
                 if(i%5==1)
                 {
@@ -398,6 +403,7 @@ namespace Vetrisko.Play
 
         bool Clear(V p)
         {
+            if(OnGlassFloor(p))return false;
             if(Valley.BridgeDeck(p,3f)||!Valley.Walkable(p,true,1.5f)||RoadDistance(p)<2.78f) return false;
             if(Abs(p.X)<11 && p.Z<6 || V.Dist(p,Valley.At(Point.Trial).Pos)<15 || p.Z>74 && Abs(p.X)<19) return false;
             if(p.Z>64&&p.Z<81&&p.X>1&&p.X<20 || p.Z>11&&p.Z<31&&Abs(p.X)<17)return false;

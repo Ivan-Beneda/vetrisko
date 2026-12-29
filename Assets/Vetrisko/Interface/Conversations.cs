@@ -34,6 +34,13 @@ namespace Vetrisko.Play
             Chapter("Na dotyk","Touch");
             Part("Zapni dotykové ovládanie v nastaveniach. Vľavo ťahaj páčku. Pri okraji sa rozbehneš. Potiahni prázdnu časť obrazovky na otočenie. Tlačidlá útoku a krytu môžeš podržať.",
                  "Enable touch in Settings. Drag the stick on the left, right to the edge to run. Swipe on empty ground to look around. Hold attack or guard to keep going.");
+            Chapter("Druhé svetlo","A second light");
+            Part("Keď sa mlyn roztočí, nájdi sklárku na západnom kraji trhu a prievozníčku pri plese. Zlož sponu a pripni si ju v batohu. Pri výhni za kamenným kruhom raz zdvihni kryt.",
+                "After the mill turns, meet the glassblower west of the market and the ferrymaster by the lake. Join and equip their clasp in the pack. Raise your guard once at the kiln beyond the stone ring.");
+            Part("Pohybom A a D alebo ľavou páčkou veď lúč na označené sklo. Kláves S ho vráti na stred. Môžeš aj ťuknúť na sklo v dolnom riadku. Uvoľni páčku, kým sa sklo nerozsvieti. Po poslednom skle použi poryv.",
+                "Steer with A and D or the left stick, S to centre. Or tap a pane in the lower row. Release the stick and let the pane light up. Use your gust after the last pane.");
+            Part("Červená ryska označuje úder. Uhni chvostu, pred bočným ohňom utekaj do stredu. Vlnu preskoč úskokom tesne pred zásahom. Keď sa rebro otvorí, bež vpred a zaútoč zbraňou.",
+                "Red hatching marks a strike. Sidestep the tail and move to the middle for twin flames. Dodge through the wave just before it lands. When a rib opens, run forward and strike with your weapon.");
             if(A.Ending!=Route.None)
             {
                 Chapter("Otcov signál","Father’s signal");
@@ -70,7 +77,7 @@ namespace Vetrisko.Play
                  "Music generated with OpenAI Sound. Combat effects and bell sounds are synthesised at startup."),"prose padded");
             Text(p,T("Písma Alegreya SC a Alegreya Sans   ·   Huerta Tipográfica   ·   SIL Open Font License 1.1",
                  "Alegreya SC and Alegreya Sans   ·   Huerta Tipográfica   ·   SIL Open Font License 1.1"),"small dim prose");
-            Text(p,"1.1.0   /   Windows + Web","small coin top");
+            Text(p,"1.3.0   /   Windows + Web","small coin top");
         }
 
         E dialogueArea;
@@ -82,13 +89,13 @@ namespace Vetrisko.Play
             var sq=dialogueArea=Node(desk,"talkbox","talkbox");
             game.World.Rig.Headroom=Short?.32f:Tall?.46f:.59f;
             var actor=Valley.At(dialog.Named);
-            string who=actor.Id==Point.Lock?"Tana":actor.IsPerson?actor.Sk.Split(' ')[0]:"";
+            bool beside=game.World.Rig.Beside=!Tall&&(actor.IsPerson||actor.Id==Point.Lock);
+            if(beside)desk.AddToClassList("beside");
             var row=Node(sq,"table-read");
-            if(!Tall&&who!="")Portrait(row,who,"speaker-portrait");
             var view=Read(row);
             view.AddToClassList("lines");
+            if(beside&&!Short)Node(view,"clasp");
             var lead=Node(view,"line");
-            if(Tall&&who!="")Portrait(lead,who,"cameo-small");
             Text(lead,actor.Name(En),"sub coin expand","speaker");
             Text(view,dialog.Text,"prose padded","words");
             int n=0;

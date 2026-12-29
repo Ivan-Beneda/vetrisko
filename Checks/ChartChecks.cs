@@ -121,6 +121,7 @@ static class ChartChecks
         Check(a.Choose(Point.Home,Choice.GiveMap)&&!a.Choose(Point.Home,Choice.GiveMap)&&
             a.Count(Item.Atlas)==1&&a.Done(Job.Chart)&&a.Equip(Item.Atlas)&&a.Homing().Length>60,"single handover");
         Recovery.RoundTrip(a);
+        Recovery.Legacy(a);
         a.Tick(.1f,new Intent{Evade=true,Walk=V.Forward});
         a.Tick(.14f,default);
         Check(a.DodgeWait>0&&a.Stamina<100,"first dodge");

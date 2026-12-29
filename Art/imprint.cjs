@@ -258,3 +258,26 @@ print('Waypoint',128,128,4,()=>{
   pathInk('M72 96Q43 102 66 105Q81 107 49 116 Q92 109 73 104Q56 101 72 96Z',sun)
   p.restore()
 })
+
+// The cover is a working camera view. Keep the centre clear for the mill.
+print('Twilight',360,160,1,(w,h)=>{
+  rect(0,0,w,h,linear(0,0,w,0,[[0,'#111a25e6'],[.27,'#111923aa'],[.44,'#12233347'],[.62,'#14233500']]))
+  rect(0,0,w,h,linear(0,0,0,h,[[0,'#13273870'],[.29,'#14233500'],[.57,'#1b243100'],[1,'#0e202bc4']]))
+})
+
+// A twin scroll with the coloured slip of glass that holds the journal together.
+print('Clasp',248,38,3,()=>{
+  for(const s of [-1,1]) {
+    p.save()
+    p.translate(124,19)
+    p.scale(s,1)
+    pathInk('M14 0H120M17 4C29 8 42 -3 56 6Q43 1 36 7Q28 13 17 4Z',null,gold,1.3)
+    pathInk('M15 -7C34 -19 48 -3 76 -7Q55 -2 48 -4Q22 -11 15 -7Z',sun)
+    pathInk('M66 4L82 3L97 5L80 6Z',gold)
+    pathInk('M108 0L114 -3L120 0L114 3Z',sun)
+    p.restore()
+  }
+  pathInk('M124 1L137 19L124 37L111 19Z',deep,gold,1.8)
+  pathInk('M124 6L133 19L124 32L115 19Z','#4aafad',white,.8)
+  pathInk('M124 6L124 19L115 19ZM124 19L124 32L133 19Z',white)
+})

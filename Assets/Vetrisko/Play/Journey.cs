@@ -9,7 +9,7 @@ namespace Vetrisko.Play
     internal enum Panel
     { Cover, Walk, Pause, Bag, Talents, Map, Journal, Dialogue, Chimes, Vane,
       Forge, Trade, Rest, Options, Guide, Finale, Confirm, Credits, Slots, Water,
-      FlightLog, Soaring, AirBreak, Drift, Touchdown }
+      FlightLog, Soaring, AirBreak, Drift, Touchdown, Lantern }
 
     internal struct Pad
     {
@@ -39,6 +39,25 @@ namespace Vetrisko.Play
         partial void CheckFlags();
         partial void StartCheck();
         float interactionDelay;
+        int? sight;
+        internal void AimPane(int pane)
+        {
+            if(State.Refraction?.Attached==true)sight=Clamp(pane,-1,1);
+        }
+
+        // A tap selects a destination on the same physical rail. Direct
+        // analogue or keyboard input can take over at any point in the move.
+        internal float GuidePane(float x,Keyboard keyboard)
+        {
+            var glass=State.Refraction;
+            if(glass==null||!glass.Attached||glass.Ready){sight=null;return x;}
+            if(Press(keyboard?.sKey))sight=0;
+            if(Abs(x)>.15f)sight=null;
+            if(!sight.HasValue)return x;
+            float delta=sight.Value*.88f-glass.Rail;
+            if(Abs(delta)<.048f&&(!glass.OnCourse||sight==glass.Goal)){sight=null;return 0;}
+            return Clamp(delta*8,-1,1);
+        }
         internal string Words(string sk,string en)=>English?en:sk;
         internal event Action<Panel> Changed;
         internal event Action<Signal> Feedback;
@@ -126,16 +145,22 @@ namespace Vetrisko.Play
         {
             if((Current==Panel.Vane||Current==Panel.Chimes||Current==Panel.Water)&&Current!=p)State.ClosePuzzle();
             if(Current==Panel.Options)RememberOptions();
+            if(Current==Panel.Dialogue&&p!=Panel.Dialogue)State.CloseOffer();
+            if(p==Panel.Dialogue)World.StartLine();
             if(p==Panel.Pause&&Current==Panel.Walk)SaveIfChanged();
-            Current=p;Virtual=default;
+            Current=p;Virtual=default;sight=null;
             interactionDelay=.145f;hold=true;
             Changed?.Invoke(p);
         }
-        internal void Close()=>Open(playing?Panel.Walk:Panel.Cover);
+        internal void Close()
+        {
+            if(Current==Panel.Lantern){CloseLantern();return;}
+            Open(playing?Panel.Walk:Panel.Cover);
+        }
         internal void Talk()
         {
             var a=State.Nearest();
-            if(State.Ringing||State.TrialRunning)return;
+            if(State.Ringing||State.TrialRunning||State.Refraction!=null)return;
             if(a.Available&&a.Point!=Point.None&&State.Battling&&State.Guarded(a.Point))
             {
                 State.Emit(Cue.Info,State.Pos,Words("Najprv poraz strážcov.","Defeat the sentries first."));
@@ -151,13 +176,15 @@ namespace Vetrisko.Play
             if(pl.IsCache) {State.OpenCache(a.Point);return;}
             if(pl.IsCamp) {if(State.Light(a.Point)) Open(Panel.Rest);return;}
             if(State.Dialogue(a.Point)==null)return;
-            Meeting=a.Point;Open(Panel.Dialogue);
+            Meeting=a.Point;
+            if((Meeting==Point.RoadLamp||Meeting==Point.FerryLamp)&&State.Marked(Meeting))ShowLantern();
+            else Open(Panel.Dialogue);
         }
 
         internal bool Answer(Choice id)
         {
             if(Current!=Panel.Dialogue)return false;
-            if(Meeting==Point.Sail)SaveIfChanged();
+            if(Meeting==Point.Sail||Meeting==Point.Furnace)SaveIfChanged();
             if(!State.Choose(Meeting,id))return false;
             if(State.Flight!=null)
             {
@@ -166,16 +193,19 @@ namespace Vetrisko.Play
                 Open(Panel.FlightLog);
                 return true;
             }
-            if(State.Ringing||State.Puzzle==Sequence.Water||id==Choice.March||id==Choice.Free||id==Choice.Hearth)
+            if(State.Refraction!=null||id==Choice.JoinClasp||id==Choice.FindGlass||State.Ringing||State.Puzzle==Sequence.Water||id==Choice.March||id==Choice.Free||id==Choice.Hearth)
                 World.Pin=Point.None;
             Bookmark();
-            if(id==Choice.Trade)Open(Panel.Trade);
+            if(id==Choice.LightRoad||id==Choice.LightFerry)ShowLantern();
+            else if(id==Choice.Trade)Open(Panel.Trade);
             else if(id==Choice.Craft)Open(Panel.Forge);
             else if(id==Choice.Solve)Open(State.Puzzle switch {
                 Sequence.Vanes=>Panel.Vane, Sequence.Water=>Panel.Water,_=>Panel.Chimes
             });
             else if(id==Choice.Hearth||id==Choice.March||id==Choice.Free)Open(Panel.Finale);
-            else if((id==Choice.Reunion||id==Choice.GiveMap||id==Choice.Offer||id==Choice.Deliver||id==Choice.AcceptHunt||id==Choice.Help||id==Choice.Thank)
+            else if((id==Choice.AskMila||id==Choice.JoinClasp||id==Choice.OfferLens||id==Choice.KeepLens||
+                    id==Choice.WearPrism||
+                    id==Choice.Reunion||id==Choice.GiveMap||id==Choice.Offer||id==Choice.Deliver||id==Choice.AcceptHunt||id==Choice.Help||id==Choice.Thank)
                     && State.Dialogue(Meeting)!=null) Open(Panel.Dialogue);
             else Close();
             return true;
@@ -212,10 +242,11 @@ namespace Vetrisko.Play
                 if(Current==Panel.Cover && (Press(kb?.enterKey)||Press(gp?.buttonSouth))) Continue();
                 else if(Current!=Panel.Cover && (Press(kb?.escapeKey)||Press(gp?.buttonEast))) Close();
             }
+            if(Current==Panel.Lantern&&!rehearsal)LanternStep(dt);
             bool finale=Current==Panel.Finale;
             float sim=Current==Panel.Walk||Current==Panel.Soaring||!playing||finale&&!Calm?dt:0;
             var talking=Current==Panel.Dialogue?Meeting:Point.None;
-            World.Draw(sim,Time.unscaledTime,!playing,Current!=Panel.Walk,Calm,finale,talking);
+            World.Draw(sim,Time.unscaledTime,!playing,Current!=Panel.Walk,Calm,finale,talking,Current==Panel.Lantern?Memory:null);
             MusicStep(dt);
             FileStep(dt);
             Painted?.Invoke(dt);
@@ -267,6 +298,15 @@ namespace Vetrisko.Play
                 Talk();
                 if(Current!=Panel.Walk)return;
             }
+            var optics=State.Refraction;
+            if(optics!=null&&!optics.Frail)
+            {
+                Lock=null;
+                input.Face=input.Strike=input.Center=false;
+                input.Look=Vector2.zero;input.Zoom=0;
+                input.Move.y=0;
+                if(optics.Waiting)input.Move.x=0;
+            }
             World.Turn(input.Look.x*ViewSpeed,input.Look.y*ViewSpeed,input.Zoom);
             if(input.Center){World.Rig.Reset(State.Face);Lock=null;}
             V ahead=World.Rig.Ahead;
@@ -296,7 +336,7 @@ namespace Vetrisko.Play
                     World.Turn(DeltaAngle(World.Rig.Yaw,Ground.Heading(aim))*Min(1,dt*6.2f),0,0);
             }
             if(interactionDelay>0) input.Roll=input.Strike=input.Wind=false;
-            State.Tick(dt,new Intent{Walk=move,Aim=aim,Sprint=input.Run,Guard=input.Block,
+            State.Tick(dt,new Intent{Walk=move,Aim=aim,Slide=GuidePane(input.Move.x,kb),Sprint=input.Run,Guard=input.Block,
                 Strike=input.Strike,Evade=input.Roll,Gale=input.Wind,Remedy=input.Drink,Swap=input.Swap});
         }
     }

@@ -115,7 +115,7 @@ namespace Vetrisko
 
     public sealed partial class Adventure
     {
-        public bool SafeToRecord => Flight==null && !Battling && Hp>0 && Puzzle==Sequence.None &&
+        public bool SafeToRecord => Flight==null && Refraction==null && !Battling && Hp>0 && Puzzle==Sequence.None &&
             Swing<=0 && Dash<=0 && Flinch<=0 && Shots.Count==0 && Foes.Count==Valley.Pack.Length;
 
         static void Vector(BinaryWriter w,V v){w.Write(v.X);w.Write(v.Z);}
@@ -175,12 +175,13 @@ namespace Vetrisko
                 Trials=r.ReadInt32(),PersonalBest=r.ReadSingle(),LastRun=r.ReadSingle()
             };
             // The chapter arrays are append-only. Preserve the 1.0 counts
-            // (22/8/34) and the 1.1 counts (23/9/37) as indivisible sets.
+            // (22/8/34), 1.1 counts (23/9/37) and 1.2 counts (24/10/38) together.
             int goods=r.ReadInt32();
             bool first=goods==(int)Item.Chime,signal=goods==(int)Item.Atlas;
-            int jobsCount=first?(int)Job.Signal:signal?(int)Job.Chart:a.jobs.Length;
-            int marks=first?(int)Point.Wheel:signal?(int)Point.Sail:a.flags.Length;
-            if((!first&&!signal&&goods!=a.pack.Length)||!Fill(r,a.pack,StackCap,goods)||
+            bool chart=goods==(int)Item.Sliver;
+            int jobsCount=first?(int)Job.Signal:signal?(int)Job.Chart:chart?(int)Job.Sisters:a.jobs.Length;
+            int marks=first?(int)Point.Wheel:signal?(int)Point.Sail:chart?(int)Point.Glassmaker:a.flags.Length;
+            if((!first&&!signal&&!chart&&goods!=a.pack.Length)||!Fill(r,a.pack,StackCap,goods)||
                r.ReadInt32()!=a.skills.Length||!Fill(r,a.skills,TalentCap,a.skills.Length)||
                r.ReadInt32()!=jobsCount||!Fill(r,a.jobs,2,jobsCount)||
                !Fill(r,a.herbs,a.Time+96)||!Fill(r,a.rocks,a.Time+146))return null;
@@ -237,6 +238,7 @@ namespace Vetrisko
             if(Begun(Job.Chart)!=Done(Job.Signal)||Focus==Job.Chart&&!Begun(Job.Chart)||
                Marked(Point.Sail)&&!Done(Job.Signal)||Done(Job.Chart)&&!Marked(Point.Sail)||
                Count(Item.Atlas)!=(Done(Job.Chart)?1:0))return false;
+            if(!CoherentLight())return false;
             if(Ending!=Route.None&&(!GateOpen||Guarded(Point.Tower)||!Marked(Point.Farewell)))return false;
             return true;
         }

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Vetrisko;
 
 // Independent campaign walk. Uses only public input, proximity checks and choices, with no state injection.
@@ -47,7 +48,8 @@ internal sealed class Footpath
     void Finish(Route outcome)
     {
         var route=new Trip(play);
-        foreach(var request in route.Walk(outcome!=Route.Free,outcome,true))
+        bool water=outcome==Route.March||outcome==Route.Free&&play.StoryMode;
+        foreach(var request in route.Walk(outcome!=Route.Free,outcome,true).Concat(route.LightRoad(water)).Concat(route.Revisit()))
         {
             switch(request.Kind)
             {
@@ -73,13 +75,16 @@ internal sealed class Footpath
                 case ActionKind.Wear:Require(play.Equip((Item)request.Value),"gear");break;
                 case ActionKind.Harvest:Require(play.Harvest(),"collect");break;
                 case ActionKind.Cache:Require(play.OpenCache(request.Site),"cache");break;
+                case ActionKind.Respond:
                 case ActionKind.Meet:Require(play.Choose(request.Site,(Choice)request.Value),"choice "+request.Site);break;
                 case ActionKind.Ferry:Require(play.Travel(request.Site),"travel");break;
                 case ActionKind.Symbol:Require(play.InputSymbol(request.Value),"input");break;
                 default:throw new InvalidOperationException("request");
             }
         }
-        Require(play.Ending==outcome&&play.Done(Job.Signal)&&play.Done(Job.Chart)&&play.Charm==Item.Atlas&&play.Count(Item.Chime)==1,"map and bell");
+        Require(play.Ending==outcome&&play.Done(Job.Signal)&&play.Done(Job.Chart)&&play.Charm==Item.Prism&&
+            play.Count(Item.Chime)==1&&play.Count(Item.Atlas)==1&&play.Done(Job.Light)&&play.FerryLit==water,
+            "kept the map, the bell and the lens choice");
         Recovery.RoundTrip(play);
     }
 }

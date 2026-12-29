@@ -105,10 +105,11 @@ namespace Vetrisko.Play
         {
             if(w<1||h<1)return;
             bool narrow=w<682, flat=h<558;
-            bool change=Tall!=narrow||Short!=flat;
+            bool change=Tall!=narrow||Short!=flat||Root.ClassListContains("compact")!=(w<990);
             Root.EnableInClassList("tall",narrow);
             Root.EnableInClassList("short",flat);
             Root.EnableInClassList("compact",w<990);
+            Root.EnableInClassList("narrow-rail",w<1160);
             if(change&&redraw)Root.schedule.Execute(()=>Render(game.Current));
         }
 
@@ -147,9 +148,10 @@ namespace Vetrisko.Play
             b.RegisterCallback<FocusInEvent>(e=>{
                 if(b.panel==null)return;
                 b.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(b);
-                if(!string.IsNullOrWhiteSpace(b.text))
+                string speech=string.IsNullOrWhiteSpace(b.text)?b.tooltip:b.text;
+                if(!string.IsNullOrWhiteSpace(speech))
                 {
-                    BrowserHints.Read(speakHeading?spokenPage+"  "+b.text:b.text);
+                    BrowserHints.Read(speakHeading?spokenPage+"  "+speech:speech);
                     speakHeading=false;
                 }
             });
@@ -198,6 +200,7 @@ namespace Vetrisko.Play
                 case Panel.FlightLog: case Panel.AirBreak: case Panel.Drift: case Panel.Touchdown:
                     FlightSheet(panel);break;
                 case Panel.Dialogue: Conversation();break;
+                case Panel.Lantern: Postscript();break;
                 case Panel.Rest: Rest();break;
                 case Panel.Water: WaterLock();break;
                 case Panel.Chimes: case Panel.Vane: Engine(panel==Panel.Vane);break;
@@ -217,7 +220,7 @@ namespace Vetrisko.Play
                     Panel.Cover=>"Vetrisko",
                     Panel.Water=>WaterPrompt(),
                     Panel.FlightLog=>(desk.Q<L>("sheet-heading")?.text??"")+"  "+(desk.Q<L>("first-mark")?.text??""),
-                    Panel.Dialogue=>(desk.Q<L>("speaker")?.text??"")+"  "+(desk.Q<L>("words")?.text??""),
+                    Panel.Dialogue or Panel.Lantern=>(desk.Q<L>("speaker")?.text??"")+"  "+(desk.Q<L>("words")?.text??""),
                     _=>desk.Q<L>("sheet-heading")?.text??""
                 };
                 speakHeading=true;
@@ -252,6 +255,7 @@ namespace Vetrisko.Play
             if(Root==null)return;
             if(game.Current==Panel.Walk)RefreshWalking(dt);
             else if(game.Current==Panel.Soaring)RefreshAir();
+            else if(game.Current==Panel.Lantern)Caption(true);
             else if(game.Current==Panel.Cover)TurnSails(dt);
             else if(game.Current==Panel.Water)WaterFlow(dt);
             else if(game.Current==Panel.Dialogue&&dialogueArea!=null)
@@ -260,7 +264,8 @@ namespace Vetrisko.Play
                 if(room>.12f&&room<1)game.World.Rig.Headroom=room;
             }
             ReadNews(dt);
-            bool sign=game.Ink>0 && (game.Current==Panel.Walk||game.Current==Panel.Pause);
+            bool sign=game.Ink>0 && (game.Current==Panel.Walk||game.Current==Panel.Pause) &&
+                (game.DiskFailed||A.Refraction==null||game.Current==Panel.Pause);
             Toggle(ink,sign);
             if(sign)Set(ink,game.DiskFailed?T("Zápis zlyhal","Could not save"):T("Uložené","Saved"));
         }
@@ -277,6 +282,8 @@ namespace Vetrisko.Play
         {
             if(Root==null)return false;
             var k=Keyboard.current;var p=Gamepad.current;
+            if(game.Current==Panel.Lantern&&(k?.pKey.wasPressedThisFrame==true||p?.startButton.wasPressedThisFrame==true))
+            { game.HoldLantern();return true; }
             if(k?.escapeKey.wasPressedThisFrame==true||p?.buttonEast.wasPressedThisFrame==true)
             { Back();return true; }
             if(k!=null)

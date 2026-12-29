@@ -138,7 +138,7 @@ namespace Vetrisko.Play
                     for(int i=1;i<points.Length;i++)p.LineTo(points[i]);
                     p.ClosePath();p.fillColor=colour;p.Fill();
                 }
-                Color ink=new Color32(11,30,36,centre?(byte)234:(byte)211);
+                Color ink=new Color32(11,30,36,centre?(byte)240:(byte)234);
                 Color brass=Hex(0xe4aa5a);
                 if(centre)
                 {

@@ -31,8 +31,25 @@ namespace Vetrisko.Checks
             var button=rootVisualElement.Q<Button>(name);
             Assert.That(button,Is.Not.Null,name);
             Assert.That(button.enabledInHierarchy,Is.True,name);
+            // The same element can be below the fold on a portrait screen.
+            // Perform a real scroll, let layout settle, then click its centre.
+            button.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(button);
+            Frames();
             simulate.Click(button);
             Frames();
+        }
+
+        void CheckSelectors(params string[] ids)
+        {
+            foreach(var id in ids)
+            {
+                var tab=rootVisualElement.Q<Button>(id);
+                Assert.That(tab,Is.Not.Null,id);
+                var free=VisualElement.MeasureMode.Undefined;
+                float label=tab.MeasureTextSize(tab.text,0,free,0,free).x;
+                Assert.That(label,Is.GreaterThan(1),id);
+                Assert.That(tab.contentRect.width+1,Is.GreaterThanOrEqualTo(label),id+" splits its caption");
+            }
         }
 
         [UnityTest]
@@ -265,6 +282,90 @@ namespace Vetrisko.Checks
                 Assert.That(a.Flight.Course.Route,Is.EqualTo(Route.Hearth));
                 Click("air-return");Assert.That(a.Flight,Is.Null);
                 Assert.That(a.Ending,Is.EqualTo(Route.March));
+                story.SetTouch(true);story.SetEnglish(false);
+                Meet(Point.Glassmaker);
+                yield return Shot("glassmaker",()=>story.Open(Panel.Dialogue),false,"speaker","words","choice-JoinClasp");
+                Click("choice-JoinClasp");Click("choice-Leave");
+                Assert.That(a.Count(Item.Sliver),Is.EqualTo(1));
+                book.ShowJournal();Frames();Click("leaves-Open");Click("job-Sisters");Click("track");
+                Assert.That(a.Focus,Is.EqualTo(Job.Sisters));
+                Meet(Point.Skipper);Click("choice-JoinClasp");Click("choice-Leave");
+                Assert.That(a.Done(Job.Sisters));
+                yield return Shot("clasp",()=>
+                {
+                    book.ShowInventory();Frames();Click("pocket-Quest");Click("slot-Prism");
+                },false,"item-name","slot-Prism","read-item","clasp-status");
+                CheckSelectors("pocket-All","pocket-Gear","pocket-Stores","pocket-Quest");
+                Click("read-item");Click("find-clasp");Click("use-item");
+                Assert.That(a.Charm,Is.EqualTo(Item.Prism));
+                Meet(Point.Furnace);Click("choice-TestLight");
+                Assert.That(a.Refraction?.Cold==true&&!story.CanWrite);
+                yield return Shot("glass",()=>book.ShowWorld(),true,"glass-meter","raise-guard","glass-cue");
+                Click("raise-guard");
+                Assert.That(story.Virtual.TapGuard);
+                a.Tick(.1f,new Intent{Guard=story.Virtual.TapGuard});
+                yield return Shot("pane",()=>book.ShowWorld(),true,"glass-strip","pane-0","pane-1","pane-2");
+                void Drive(int index,int desired)
+                {
+                    Click("pane-"+index);
+                    for(int i=0;i<240&&a.Refraction.Lit<desired;i++)
+                        a.Tick(1f/30,new Intent{Slide=story.GuidePane(0,null)});
+                    Assert.That(a.Refraction.Lit,Is.EqualTo(desired));
+                    book.ShowWorld();Frames();
+                }
+                Drive(0,1);Drive(2,2);
+                Click("release-light");
+                Assert.That(story.Virtual.Wind);
+                a.Tick(.1f,new Intent{Gale=story.Virtual.Wind});
+                Assert.That(a.Done(Job.Kiln)&&a.Refraction==null);
+                Meet(Point.Furnace);Click("choice-Stoke");book.ShowPause();Frames();
+                Assert.That(!rootVisualElement.Q<Button>("save").enabledSelf);
+                Click("leave-kiln");
+                Assert.That(a.Refraction,Is.Null);
+                Meet(Point.Furnace);Click("choice-Stoke");
+                Click("raise-guard");
+                a.Tick(.1f,new Intent{Guard=story.Virtual.TapGuard});
+                for(int i=0;i<42;i++)a.Tick(1f/30,default);
+                Assert.That(a.Refraction.Danger,Is.EqualTo(Hazard.Tail));
+                yield return Shot("tail",()=>book.ShowWorld(),true,
+                    "glass-meter","glass-phase","glass-count","avoid-flame");
+                Click("avoid-flame");Assert.That(story.Virtual.Roll);
+                a.Tick(.05f,new Intent{Evade=story.Virtual.Roll});
+                Drive(0,1);Click("release-light");a.Tick(.1f,new Intent{Gale=story.Virtual.Wind});
+                Assert.That(a.Refraction.Frail);
+                yield return Shot("rib",()=>book.ShowWorld(),true,"glass-meter","strike","movement");
+                for(int i=0;i<1400&&a.Refraction!=null;i++)
+                {
+                    var q=a.Refraction;
+                    V towards=(Refraction.Centre-a.Pos).Unit;
+                    bool step=V.Dist(a.Pos,Refraction.Centre)>a.Reach+.4f;
+                    a.Tick(1f/30,new Intent{Slide=Mathf.Sign(q.Difference),Guard=q.Waiting,Gale=q.Ready,
+                        Walk=q.Frail&&step?towards:default,Strike=q.Frail&&!step,Aim=towards});
+                }
+                Assert.That(a.HasLens);
+                story.SetEnglish(true);
+                yield return Shot("delivery",()=>{book.ShowJournal();Frames();Click("job-Light");},false,
+                    "toward-Glassmaker","toward-Skipper","task-text");
+                CheckSelectors("leaves-Jobs","leaves-Open","leaves-Notes");
+                Click("toward-Skipper");Assert.That(story.World.Pin,Is.EqualTo(Point.Skipper));
+                Meet(Point.Skipper);Click("choice-OfferLens");Click("choice-KeepLens");
+                Assert.That(a.HasLens);
+                Click("choice-OfferLens");Click("choice-LightFerry");
+                Assert.That(a.FerryLit&&a.Done(Job.Light)&&!a.HasLens);
+                Assert.That(story.Current,Is.EqualTo(Panel.Lantern));
+                yield return Shot("oars",()=>story.Open(Panel.Lantern),true,"speaker","words","lantern-pause","lantern-end");
+                Click("lantern-pause");
+                float still=story.Memory.Time;story.LanternStep(2);
+                Assert.That(story.Memory.Time,Is.EqualTo(still));
+                Click("lantern-pause");story.LanternStep(5);
+                Assert.That(story.Memory.Scene,Is.EqualTo(1));
+                Click("lantern-end");
+                Assert.That(story.Current,Is.EqualTo(Panel.Dialogue));
+                Click("choice-Leave");
+                book.ShowJournal();Frames();Click("job-Light");Click("see-light");
+                Assert.That(story.World.Pin,Is.EqualTo(Point.FerryLamp));
+                Assert.That(story.WriteNow(),Is.EqualTo(Inscription.Written));
+                Assert.That(story.Page(0).Journey.FerryLit);
                 Debug.Log("[UI check] session "+folder);
             }
             finally

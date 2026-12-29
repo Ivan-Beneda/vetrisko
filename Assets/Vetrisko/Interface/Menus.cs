@@ -44,7 +44,7 @@ namespace Vetrisko.Play
                 _=>"Journal"
             },"chapter");
             Text(line,title,"heading expand","sheet-heading");
-            if(game.Playing&&!Tall && tabs)Text(line,$"{A.Coins} "+T("mincí  ","coins  "),"coin");
+            if(game.Playing&&!Tall && tabs)Text(line,$"{A.Coins} "+T("mincí","coins"),"coin balance");
             if(game.Current!=Panel.Finale)Button(line,T("Späť","Back"),Back,"small","return");
             if(tabs)
             {
@@ -81,6 +81,7 @@ namespace Vetrisko.Play
         void Cover()
         {
             desk.AddToClassList("frontispiece");
+            if(!Tall)desk.AddToClassList("spread");
             var box=Node(desk,"title-side","front");
             var scroll=Read(box);
             scroll.AddToClassList("title-window");
@@ -160,6 +161,9 @@ namespace Vetrisko.Play
             var page=Read(Sheet(T("Prestávka","Paused"),"slim"));
             Text(page,Summary(A),"small coin prose padded");
             Button(page,T("Späť do údolia","Resume"),game.Close,"main","resume");
+            if(A.Refraction!=null)
+                Button(page,T("Prerušiť skúšku pri peci","Leave the kiln trial"),()=>
+                    {A.Withdraw();game.Bookmark();game.Close();},"","leave-kiln");
             var line=Node(page,"line");
             Button(line,T("Batoh","Pack"),ShowInventory,"expand","bag");
             Button(line,T("Denník","Journal"),ShowJournal,"expand","journal");

@@ -17,59 +17,148 @@ namespace Vetrisko.Play
         Point manual {get=>game.World.Pin;set=>game.World.Pin=value;}
         bool HasAim=>A.Ringing || manual!=Point.None || A.Guide(A.Focus)!=Point.None;
         V Aim()=>game.World.Trail();
-        void Follow(Job job)
+        // Pages are selected in the view only. Nothing here changes the old
+        // travel record until a player explicitly follows a different job.
+        enum LeafKind { Jobs, Open, Notes }
+        LeafKind leaves;
+        Job? fromPack;
+        void Follow(Job job,Point detour=Point.None)
         {
-            A.Focus=job;manual=Point.None;
+            A.Focus=job;manual=detour;
             game.Compass(true);game.PrefsChanged();
             game.Bookmark();game.Close();
         }
+        bool Known(Job j)=>j<=Job.Arena || j==Job.Sisters&&A.Marked(Point.Mill) || A.Begun(j);
+        string Motif(Job j)=>j switch
+        {
+            Job.Valley=>"Wind",Job.Rescue=>"Trail",Job.Herd=>"Feather",Job.Prospect=>"Rock",
+            Job.Medicine=>"Plant",Job.Hunt=>"Bow",Job.Archive=>"Journal",Job.Arena=>"Strike",
+            Job.Signal=>"Chime",Job.Chart=>"Atlas",Job.Sisters=>"Sliver",Job.Kiln=>"Kiln",_=>"Lens"
+        };
         void Logbook(bool fresh)
         {
-            if(fresh){readJob=A.Focus;letter=Point.None;}
-            var page=Sheet(T("Denník","Journal"),"",true);
-            TwoPages(page,out var index,out var content);
-            int complete=0;
-            Job lastJob=A.Begun(Job.Chart)?Job.Chart:A.Begun(Job.Signal)?Job.Signal:Job.Arena;
-            for(Job j=Job.Valley;j<=lastJob;j++)if(A.Done(j))complete++;
-            Text(index,T("ÚLOHY   ","JOBS   ")+complete+" / "+((int)lastJob+1),"eyebrow padded");
-            for(Job j=Job.Valley;j<=lastJob;j++)
+            if(fresh)
             {
-                Job job=j;
-                bool chosen=j==readJob&&letter==Point.None;
-                string state=A.Done(j)?T("Hotovo","Done"):j==A.Focus?T("Sleduješ","Tracking"):
-                    A.Begun(j)?T("Otvorená","Open"):T("Tip","Lead");
-                string id="job-"+j;
-                var entry=Button(index,A.Title(j)+"\n"+state,()=>{readJob=job;letter=Point.None;Again(id);},
-                    "left "+(chosen?"selected":""),id);
-                if(chosen)primary=entry;
+                readJob=fromPack??A.Focus;fromPack=null;
+                letter=Point.None;leaves=LeafKind.Jobs;
             }
-            Text(index,T("LISTY   ","LETTERS   ")+A.Letters+" / 4","eyebrow top");
+            var page=Sheet(T("Denník","Journal"),"leaves",true);
+            TwoPages(page,out var index,out var content);
+            int total=0,complete=0;
+            var jobs=new List<Job>();
+            for(Job j=Job.Valley;j<=Job.Light;j++)
+            {
+                if(!Known(j))continue;
+                total++;
+                if(A.Done(j))complete++;
+                if(leaves==LeafKind.Open&&A.Done(j))continue;
+                if(j==A.Focus)jobs.Insert(0,j);
+                else jobs.Add(j);
+            }
+            if(!jobs.Contains(readJob)&&jobs.Count>0)readJob=jobs[0];
+            var header=Selector(index,"sections");
+            void Filter(LeafKind state,string title,bool able=true)
+            {
+                string key="leaves-"+state;
+                Button(header,title,()=>{leaves=state;letter=Point.None;Render(Panel.Journal);},
+                    "expand small "+(leaves==state?"selected":""),key,able);
+            }
+            Filter(LeafKind.Jobs,T("Všetky","All"));
+            Filter(LeafKind.Open,T("Ostáva ","Left ")+(total-complete),total>complete);
+            Filter(LeafKind.Notes,T("Listy ","Letters ")+A.Letters,A.Letters>0);
+            if(leaves==LeafKind.Notes){Letters(index,content);return;}
+            foreach(Job job in jobs)TitlePage(index,job);
+            if(jobs.Count==0)
+            {
+                Text(content,T("Všetky známe úlohy máš hotové.","All known jobs complete."),"prose");
+                return;
+            }
+            JobPage(content,total,complete);
+        }
+
+        void Letters(E index,E content)
+        {
             for(Point p=Point.NoteVillage;p<=Point.NoteLake;p++)
             {
                 if(!A.Marked(p))continue;
+                if(letter==Point.None)letter=p;
                 Point note=p;string tag="letter-"+p;
                 var entry=Button(index,Valley.At(p).Name(En),()=>{letter=note;Again(tag);},
-                    "left "+(letter==p?"selected":""),tag);
+                    "left leaf "+(letter==p?"selected":""),tag);
                 if(letter==p)primary=entry;
             }
-            if(letter!=Point.None)
-            {
-                Text(content,Valley.At(letter).Name(En),"sub coin");
-                Rule(content);
-                Text(content,A.Letter(letter),"prose");
-                Text(content,T("Z osobných listov správcovi","From the keeper’s private letters"),"prose small dim top");
-                return;
-            }
-            Text(content,A.Title(readJob),"heading");
-            Text(content,A.Story(readJob),"prose padded");
+            Text(content,Valley.At(letter).Name(En),"heading prose");
+            Text(content,T("Z osobných listov správcovi","From the keeper’s private letters"),"prose small dim padded");
             Rule(content);
-            Text(content,A.Objective(readJob),"prose coin","task-text");
-            if(A.Guide(readJob)!=Point.None)
+            Text(content,A.Letter(letter),"prose");
+        }
+
+        void TitlePage(E index,Job job)
+        {
+            bool chosen=job==readJob;
+            string state=A.Done(job)?T("Hotovo","Done"):job==A.Focus?T("Sleduješ","Tracking"):
+                A.Begun(job)?T("Otvorená","Open"):T("Tip","Lead");
+            string id="job-"+job,title=A.Title(job);
+            var entry=Button(index,"",()=>{readJob=job;Again(id);},"left leaf line "+(chosen?"selected":""),id);
+            PrintSymbol(entry,A.Done(job)?"Tick":Motif(job),"seal");
+            var words=Node(entry,"expand");
+            Text(words,title,"prose");
+            Text(words,state,"small dim");
+            entry.tooltip=title+"  ·  "+state;
+            if(chosen)primary=entry;
+        }
+
+        static string PortraitKey(Point id)=>id switch
+        {
+            Point.Lock=>"Tana",Point.Glassmaker=>"Ruza",_=>Valley.At(id).Sk.Split(' ')[0]
+        };
+
+        void JobPage(E content,int total,int complete)
+        {
+            Point next=A.Guide(readJob);
+            var heading=Node(content,"line leaf-heading");
+            bool choice=readJob==Job.Light&&A.HasLens||readJob==Job.Sisters&&!A.Begun(Job.Sisters);
+            if(!choice&&next!=Point.None&&(Valley.At(next).IsPerson||next==Point.Lock))
+                Portrait(heading,PortraitKey(next),"note-face");
+            else PrintSymbol(heading,Motif(readJob),"note-seal");
+            var title=Node(heading,"expand");
+            Text(title,T($"Hotové  {complete} z {total}",$"Completed  {complete} of {total}"),"small dim");
+            Text(title,A.Title(readJob),"heading prose");
+            Text(content,A.Objective(readJob),"prose coin padded","task-text");
+            if(choice)
             {
-                int dist=RoundToInt(V.Dist(A.Pos,A.Destination(readJob)));
-                Text(content,Valley.Area(A.Destination(readJob),En)+"  ·  "+dist+" m","prose small dim padded");
+                var two=Node(content,"line wrap");
+                foreach(var who in new[]{Point.Glassmaker,Point.Skipper})
+                {
+                    string name=Valley.At(who).Sk.Split(' ')[0];
+                    int dist=RoundToInt(V.Dist(A.Pos,Valley.At(who).Pos));
+                    var b=Button(two,"",()=>Follow(readJob,who),"expand go-to","toward-"+who);
+                    Portrait(b,PortraitKey(who),"sister");
+                    Text(b,name+"   "+dist+" m","prose small center");
+                    b.tooltip=T("Sledovať","Track")+"  "+Valley.At(who).Name(En);
+                }
+                Text(content,A.HasLens?T("Vyber si trasu. Šošovku odovzdáš až v rozhovore.",
+                    "Pick a route. You can decide when you get there."):
+                    T("Môžeš začať u ktorejkoľvek zo sestier.","You can visit either sister first."),"prose small dim");
+            }
+            else if(next!=Point.None)
+            {
+                V place=A.Destination(readJob);
+                int dist=RoundToInt(V.Dist(A.Pos,place));
+                Text(content,Valley.Area(place,En)+"  ·  "+dist+" m","prose small dim inset");
                 Button(content,T("Sledovať úlohu","Track job"),()=>Follow(readJob),"main","track");
             }
+            else if(readJob==Job.Light&&A.Done(readJob))
+            {
+                var lamp=A.RoadLit?Point.RoadLamp:Point.FerryLamp;
+                Button(content,T("Viesť k lampe","Visit the lantern"),()=>Follow(readJob,lamp),"main","see-light");
+            }
+            if((readJob==Job.Kiln||readJob==Job.Light)&&A.Count(Item.Prism)>0)
+                Button(content,T("Spona v batohu","Clasp in pack"),()=>
+                    {requested=Item.Prism;game.Open(Panel.Bag);},"small","find-clasp");
+            Rule(content);
+            Text(content,A.Story(readJob),"prose");
+            if(readJob==Job.Light&&A.Done(readJob))Text(content,A.ClaspBenefit(),"mint prose padded");
             if(readJob==Job.Arena&&A.Trials>0)
                 Text(content,T($"Výhry  {A.Trials}     Najlepší čas  {A.PersonalBest:0.0} s",
                     $"Wins  {A.Trials}     Best  {A.PersonalBest:0.0} s"),"mint prose top");
@@ -108,6 +197,10 @@ namespace Vetrisko.Play
                 "Every level earns one point. Spent points cannot be refunded."),"small dim prose top");
         }
 
+        bool PinSite(Place site)=>site.IsCamp||site.Id==Point.Furnace&&A.Marked(Point.Mill)||
+            (site.Id==Point.Glassmaker||site.Id==Point.Skipper)&&A.Marked(Point.Mill)||
+            (site.Id==Point.RoadLamp||site.Id==Point.FerryLamp)&&A.Marked(site.Id);
+
         void Map(bool fresh)
         {
             var page=Sheet(T("Mapa údolia","Valley map"),"",true);
@@ -130,7 +223,7 @@ namespace Vetrisko.Play
                 float d=Max(19,zoom*6);
                 foreach(var place in Valley.Places)
                 {
-                    if(!place.IsCamp)continue;
+                    if(!PinSite(place))continue;
                     float dist=(new Vector2(place.Pos.X,33-place.Pos.Z)*zoom-clicked).magnitude;
                     if(dist<d){best=place.Id;d=dist;}
                 }
@@ -139,7 +232,10 @@ namespace Vetrisko.Play
                 Again("pin");
             });
             Text(info,Valley.Area(A.Pos,En),"sub coin");
-            Text(info,T("Biela šípka je Ada. Zlatý kríž označuje cieľ.",
+            Text(info,A.Marked(Point.Mill)?
+                T("Šípka označuje Adu, kríž cieľ a trojuholníky miesta z príbehu sestier.",
+                    "Arrow for Ada, cross for your target, triangles for the sisters’ story."):
+                T("Biela šípka je Ada. Zlatý kríž označuje cieľ.",
                 "The white arrow is Ada. The gold cross marks your target."),"prose dim small padded");
             if(inspecting!=Point.None)
             {
@@ -153,7 +249,7 @@ namespace Vetrisko.Play
             Rule(info);
             foreach(var place in Valley.Places)
             {
-                if(!place.IsCamp)continue;
+                if(!PinSite(place))continue;
                 var id=place.Id;
                 Button(info,(A.Marked(id)?T("Objavené","Visited"):T("Trasa","Route"))+"  ·  "+place.Name(En),
                     ()=>{inspecting=id;Again("camp-"+id);},"left small "+(inspecting==id?"selected":""),"camp-"+id);
@@ -196,9 +292,16 @@ namespace Vetrisko.Play
             }
             foreach(var place in Valley.Places)
             {
-                if(place.IsCamp)
+                if(PinSite(place))
                 {
                     var q=To(place.Pos);
+                    if(!place.IsCamp)
+                    {
+                        var low=q+Vector2.up*6;
+                        Fill(Hex(0x2a2330),q+Vector2.down*10,low-Vector2.right*9,low+Vector2.right*9);
+                        Fill(place.Id==inspecting?road:Hex(0xf19a69),q+Vector2.down*5,q+new Vector2(5,-4),q+new Vector2(-5,-4));
+                        continue;
+                    }
                     Emblem(q,place.Id==inspecting?13:9,Hex(0x142331));
                     Emblem(q,place.Id==inspecting?7:4,A.Marked(place.Id)?Hex(0x88f3dc):paper);
                 }

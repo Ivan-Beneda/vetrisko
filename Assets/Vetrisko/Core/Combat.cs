@@ -7,6 +7,7 @@ namespace Vetrisko
     public struct Intent
     {
         public V Walk, Aim;
+        public float Slide; // left/right on the glass court, independent of the walking camera
         public bool Sprint, Guard, Strike, Evade, Gale, Remedy, Swap;
     }
 
@@ -39,9 +40,9 @@ namespace Vetrisko
         public Foe(Spawn source,int wave=0)
         {
             Source=source; Wave=wave;
-            Size=Kind==Breed.Hart?1.18f:Kind==Breed.Warden?.79f:.48f;
+            Size=Kind==Breed.Newt?1.34f:Kind==Breed.Hart?1.18f:Kind==Breed.Warden?.79f:.48f;
             Maximum=Kind switch {
-                Breed.Hart => 485, Breed.Warden => 73+source.Rank*19,
+                Breed.Newt => Refraction.RibHealth*3, Breed.Hart => 485, Breed.Warden => 73+source.Rank*19,
                 Breed.Moth => 24+source.Rank*8, _ => 23+source.Rank*10
             };
             Reset();
@@ -82,7 +83,7 @@ namespace Vetrisko
         public float WindCooldown => 8-Rank(Talent.Gale)*.85f;
         public int WindDamage => 24+Rank(Talent.Gale)*10+Level*2;
         public float SwingTime => Weapon==Item.Pike?.6f:Ranged?.54f:Weapon==Item.Foil?.29f:.365f;
-        public bool Battling => Danger>0 || TrialRunning || Ringing;
+        public bool Battling => Danger>0 || TrialRunning || Ringing || Refraction!=null;
         V dashVector,attackVector;
         float energyPause,comboWait,companionWait,impactWait,guardWait;
         int attackPower;
@@ -96,7 +97,11 @@ namespace Vetrisko
             int steps=(int)MathF.Ceiling(seconds*60);
             for(int i=0;i<steps;i++)
             {
+                bool atKiln=Refraction!=null;
                 Simulate(seconds/steps,input);
+                // Do not turn the finishing input into a fresh sword swing
+                // on a later substep of this same display frame.
+                if(atKiln&&Refraction==null)break;
                 input.Evade=input.Remedy=input.Swap=input.Gale=false;
             }
         }
@@ -116,6 +121,19 @@ namespace Vetrisko
             if(frame.Swap) NextWeapon();
             if(Flinch>0) frame=default;
             V start=Pos;
+            if(Refraction!=null&&Refraction.GuideLight(this,dt,frame))
+            {
+                AdvanceGlass(dt);
+                return;
+            }
+            WalkAndStrike(dt,frame);
+            if(Refraction!=null)KeepClearOfKiln();
+            Motion=(Pos-start)/dt;
+            ResolveCombat(dt);
+        }
+
+        void WalkAndStrike(float dt,Intent frame)
+        {
             V aim=frame.Aim.Sq>.02f ? frame.Aim.Unit : frame.Walk.Sq>.02f?frame.Walk.Unit:Face;
             if(Dash==0 && Swing==0) Face=aim;
             if(frame.Evade && DodgeWait==0 && Stamina>=24 && Dash==0)
@@ -147,11 +165,14 @@ namespace Vetrisko
                     Pos=Valley.Move(Pos,dir*(rate*dt),GateOpen);
                 }
             }
-            Motion=(Pos-start)/dt;
+        }
+
+        void ResolveCombat(float dt)
+        {
             if(energyPause==0)
                 Stamina=MathF.Min(StaminaMax,Stamina+(Guarding?9:24)*(Charm==Item.Feather?2:1)*dt);
             for(int i=0;i<Foes.Count && Hp>0;i++)
-                if(Foes[i].Alive) Think(Foes[i],i,dt);
+                if(Foes[i].Alive&&Foes[i].Kind!=Breed.Newt) Think(Foes[i],i,dt);
             for(int i=Shots.Count-1;i>=0 && Hp>0;i--)
                 if(!Fly(Shots[i],dt)) Shots.RemoveAt(i);
             if(Hp<=0) { Fall(); return; }
@@ -175,6 +196,7 @@ namespace Vetrisko
                 }
             }
             UpdateJobs(dt);
+            if(!Battling)GlassStored=false;
         }
 
         void UseEnergy(float amount)
@@ -266,13 +288,28 @@ namespace Vetrisko
                 DodgeWait=0;
                 Emit(Cue.Echo,Pos,T("Medailón  ·  úskok pripravený","Locket  ·  dodge ready"));
             }
+            int power=WindDamage;
+            float radius=6.5f;
+            if(GlassStored)
+            {
+                GlassStored=false;
+                power+=18;
+                if(RoadLit)radius+=3;
+                if(FerryLit)
+                {
+                    int heal=Math.Min(HpMax-Hp,16);
+                    Hp+=heal;
+                    if(heal>0)Emit(Cue.Heal,Pos,"",heal);
+                }
+                Emit(Cue.Prism,Pos);
+            }
             Emit(Cue.Blast,Pos);
-            Shots.RemoveAll(s=>!s.Friendly && (s.Pos-Pos).Sq<49);
+            Shots.RemoveAll(s=>!s.Friendly && (s.Pos-Pos).Sq<(radius+.5f)*(radius+.5f));
             foreach(Foe f in Foes)
             {
-                if(!f.Alive || (f.Pos-Pos).Sq>42.25f || !ClearLine(Pos,f.Pos)) continue;
-                Wound(f,WindDamage,false);
-                if(f.Alive && f.Kind!=Breed.Hart)
+                if(!f.Alive || (f.Pos-Pos).Sq>radius*radius || !ClearLine(Pos,f.Pos)) continue;
+                Wound(f,power,false);
+                if(f.Alive && f.Kind!=Breed.Hart&&f.Kind!=Breed.Newt)
                 {
                     Stun(f,.8f);
                     f.Pos=Valley.Move(f.Pos,(f.Pos-Pos).Unit*1.35f,GateOpen,f.Size);
@@ -422,6 +459,11 @@ namespace Vetrisko
             if(Safe>0 || Hp<=0) return;
             if(Guarding && V.Dot((origin-Pos).Unit,Face)>-.35f)
             {
+                if(Charm==Item.Prism&&!GlassStored&&(Counter>0||Stamina>=17))
+                {
+                    GlassStored=true;
+                    Emit(Cue.Prism,Pos,T("Spona  ·  poryv +18","Clasp  ·  gust +18"));
+                }
                 if(Counter>0)
                 {
                     Safe=.44f;
@@ -456,6 +498,7 @@ namespace Vetrisko
         internal void Wound(Foe f,int amount,bool weapon)
         {
             if(!f.Alive) return;
+            if(f.Kind==Breed.Newt){Refraction?.Strike(this,amount,weapon);return;}
             f.Hp=Math.Max(0,f.Hp-amount); f.Hurt=.16f; f.Alert=true;
             Danger=2.1f;
             Emit(Cue.Hit,f.Pos,"",amount);
@@ -482,7 +525,7 @@ namespace Vetrisko
             Pos=destination; Face=V.Forward; Motion=default;
             Safe=2; Stamina=StaminaMax; Hp=HpMax;
             Dash=DodgeWait=Flinch=GaleWait=Swing=energyPause=Counter=Danger=Bonus=0;
-            Chain=0; Guarding=impact=false; Target=null; Shots.Clear();
+            Chain=0; Guarding=impact=GlassStored=false; Target=null; Shots.Clear();
             foreach(Foe f in Foes) if(f.Alive&&f.Alert) f.Reset();
             if(Following) GoatPos=Pos+new V(1,0);
         }
@@ -492,6 +535,7 @@ namespace Vetrisko
             Deaths++;
             EndTrial(false);
             EndSignal(false);
+            StopGlass(false);
             Reposition(Valley.At(Rest).Pos);
             Say("Späť pri rázcestí. Výbava zostala v batohu.","Back at a waystone. All your gear is safe.",Cue.Defeat);
         }

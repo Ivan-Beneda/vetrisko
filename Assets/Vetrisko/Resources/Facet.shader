@@ -127,7 +127,30 @@ Shader "Vetrisko/Facet"
                     half hot=light*light*light*light*(.27h+.73h*sun.shadowAttenuation);
                     rgb+=i.color*half3(.24,.21,.17)+half3(.209,.112,.018)*hot;
                 }
-                if(_Study>.5h)
+                if(_Study>1.5h)
+                {
+                    half3 view=normalize(GetWorldSpaceViewDir(i.pos));
+                    half3 reflectSky=reflect(-view,n);
+                    half edge=rim*rim*(.25h+.75h*rim);
+                    half3 chrome=lerp(half3(.13,.21,.33),half3(.92,.44,.17),
+                        smoothstep(-.36h,.47h,reflectSky.y));
+                    half3 polish=normalize(view+normalize(half3(.4,.63,-.52)));
+                    half light=saturate(dot(polish,n));
+                    half gloss=pow(light,34.0h)+.21h*pow(light,7.0h);
+                    half hot=saturate(i.color.r*.91h-i.color.b*.77h);
+                    half wet=saturate(i.color.b*.93h+i.color.g*.62h-i.color.r);
+                    rgb=rgb*.84h+i.color*(.236h+.54h*hot);
+                    rgb+=chrome*(.036h+.28h*edge)+half3(1,.795,.546)*gloss*.43h;
+                    rgb+=i.color*wet*half3(.27,.56,.71)*(.46h+edge);
+                    // Lit panes and exposed inner ribs override the glass tint.
+                    if(_Study>2.5h)
+                    {
+                        half3 lit=_Study<3.5h?half3(1,.196,.034):half3(.068,.695,.826);
+                        half value=saturate(dot(i.color,half3(.38,.47,.29)));
+                        rgb=lerp(lit*(.48h+.72h*value),half3(1,.95,.62),saturate(gloss+.45h*edge));
+                    }
+                }
+                else if(_Study>.5h)
                 {
                     // A soft key from the player's side. It lifts a face in shade
                     // but retains the direction of the evening sun and the brim shadow.

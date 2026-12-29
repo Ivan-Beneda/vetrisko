@@ -184,6 +184,7 @@
 .passport .chapter { margin: 0 12px 0 6px; }
 .passport .sheet .lead { padding-bottom: 6px; border-bottom-width: 1px; border-bottom-color: var(--edge); }
 .passport .sheet .lead .unity-button { min-width: 76px; }
+.passport .sheet .lead .balance { margin-right: 18px; }
 .passport .detail .unity-label { color: #242a29; }
 .passport .detail .dim { color: #494235; }
 .passport .detail .mint { color: #104c39; }
@@ -202,7 +203,13 @@
     border-color: #966c40;
 }
 .passport .scroll .unity-scroller--vertical { background-color: rgba(14, 30, 34, .58); width: 13px; }
-.passport .scroll .unity-scroller--vertical .unity-button { display: none; }
+.passport .scroll .unity-scroller--vertical .unity-scroller__low-button,
+.passport .scroll .unity-scroller--vertical .unity-scroller__high-button {
+    background-color: var(--metal); border-width: 1px; border-color: var(--edge);
+    -unity-background-image-tint-color: var(--deep);
+}
+.passport .scroll .unity-scroller--vertical .unity-scroller__low-button:hover,
+.passport .scroll .unity-scroller--vertical .unity-scroller__high-button:hover { background-color: var(--paper); }
 .passport .scroll .unity-scroller--vertical .unity-base-slider__dragger {
     background-color: var(--metal); border-width: 1px; border-color: var(--edge);
 }
@@ -377,10 +384,10 @@
 }
 .passport .needle {
     width: 36px; height: 36px; margin-right: 5px;
-    background-color: var(--wash); border-color: var(--metal); border-radius: 20px; border-width: 1px;
+    background-color: rgba(10, 26, 29, .91); border-color: var(--metal); border-radius: 20px; border-width: 1px;
 }
 .passport .bearing .stat {
-    font-size: var(--body); padding: 2px 6px; background-color: rgba(10, 26, 29, .73);
+    font-size: var(--body); padding: 2px 6px; background-color: rgba(10, 26, 29, .92);
     border-right-width: 2px; border-right-color: var(--metal);
 }
 .passport .opponent {
@@ -394,7 +401,7 @@
 .passport .bar .fill { height: 100%; background-color: #ff7051; }
 .passport .dock { position: absolute; right: var(--side); top: 8px; flex-direction: row; }
 .passport .dock .unity-button {
-    min-height: 53px; background-color: rgba(8, 24, 31, .76); font-size: var(--tiny);
+    min-height: 53px; background-color: rgba(8, 24, 31, .92); font-size: var(--tiny);
     align-items: center; padding: 4px 8px; border-width: 0;
     border-top-width: 1px; border-top-color: var(--glint); flex-direction: column;
 }
@@ -426,12 +433,12 @@
 .passport .news { position: absolute; top: 23%; right: var(--side); max-width: 32%; align-items: flex-end; }
 .passport .message {
     position: relative; margin-bottom: 5px; white-space: normal;
-    padding: 4px 11px 5px 12px; background-color: rgba(10, 26, 29, .81);
+    padding: 4px 11px 5px 12px; background-color: rgba(10, 26, 29, .93);
     border-right-width: 3px; border-right-color: var(--metal);
     -unity-text-align: middle-right; color: var(--glint); font-size: var(--body);
 }
 .passport .message.mint { color: #abfbd1; border-right-color: var(--breath); }
-.passport .ink { position: absolute; top: 91px; right: var(--side); color: var(--paper); background-color: var(--wash); padding: 2px 6px; }
+.passport .ink { position: absolute; top: 91px; right: var(--side); color: var(--paper); background-color: var(--veil); padding: 2px 6px; }
 .passport .hand { top: 0; left: 0; justify-content: center; align-items: center; }
 .passport.touch .reach { bottom: 73px; left: 23%; width: 54%; }
 .passport.compact .hint { left: 18%; width: 64%; }
@@ -623,3 +630,224 @@
 .passport.tall .flight-columns { flex-direction: column; }
 .passport.tall .flight-chart { width: 100%; height: 42%; margin: 0 0 7px 0; border-right-width: 0; padding-right: 0; }
 .passport.tall .flight-title { font-size: var(--medium); }
+
+/* The left page belongs to the player. Keep Ada and the mill uncovered. */
+.passport .frontispiece.spread {
+    align-items: flex-start;
+    background-image: url("project://database/Assets/Vetrisko/Interface/Press/Twilight.png");
+}
+.passport .spread .title-side { width: 52%; min-width: 555px; max-width: 955px; }
+.passport .spread .colophon { margin-top: 6%; margin-bottom: auto; }
+.passport .spread .title-window .unity-scroll-view__content-container { padding: 21px 0 29px; }
+.passport .spread .inner-menu .unity-button { padding: 5px 10px; }
+.passport.short .spread .title-window .unity-scroll-view__content-container { padding: 5px 0 6px; }
+.passport.short .spread .title-side { min-width: 414px; width: 57%; }
+.passport.short .spread .colophon { margin-top: 0; }
+.passport.short .spread .inner-menu .unity-button { font-size: 19px; padding: 5px; }
+.passport.short .spread .footer-menu .unity-button { margin: 0 5px; }
+
+/* Spoken lines use a live face. Reserve cameo prints for the field notes. */
+.passport .speaker.beside { align-items: flex-end; justify-content: center; }
+.passport .beside .talkbox {
+    width: 42%; max-width: 644px; max-height: 89%;
+    margin: 0 4% 0 0;
+    background-color: rgba(15, 32, 38, .965);
+    border-top-width: 2px; border-bottom-width: 2px;
+    padding: var(--gap) var(--inset);
+}
+.passport .beside .table-read .sub { font-size: var(--big); white-space: normal; }
+.passport .beside .table-read .response { padding: 9px 16px; }
+.passport .beside .table-read .farewell { background-color: transparent; }
+.passport .beside .table-read .farewell:hover,
+.passport .beside .table-read .farewell:focus { background-color: var(--lit); }
+.passport .beside .talkbox .padded { margin-top: 8px; margin-bottom: 12px; }
+.passport .clasp {
+    width: 199px; height: 29px; align-self: center;
+    background-image: url("project://database/Assets/Vetrisko/Interface/Press/Clasp.png");
+    background-size: contain;
+    margin: 10px 0;
+    flex-shrink: 0;
+}
+.passport .beside .clasp { margin: 0 0 12px; }
+.passport.short .beside .talkbox { width: 48%; max-height: 96%; margin-right: 1.5%; padding: 0 var(--side); }
+.passport.short .beside .table-read .response { padding: 6px 12px; }
+.passport.short .beside .table-read .sub { font-size: var(--medium); }
+.passport.tall .speaker .talkbox { max-height: 65%; }
+.passport.tall .table-read .sub { white-space: normal; }
+.passport .person-Ruza { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Ruza.png"); }
+.passport .person-Zora { background-image: url("project://database/Assets/Vetrisko/Interface/Portraits/Zora.png"); }
+.passport .stamp-Sliver { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphSliver.png"); }
+.passport .stamp-Prism { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphPrism.png"); }
+.passport .stamp-Lens { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphLens.png"); }
+.passport .stamp-Kiln { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphKiln.png"); }
+.passport .stamp-Wave { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphWave.png"); }
+.passport .stamp-Ray { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphRay.png"); }
+.passport .stamp-Trail { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphTrail.png"); }
+.passport .stamp-Tick { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphTick.png"); }
+.passport .stamp-Vital { background-image: url("project://database/Assets/Vetrisko/Interface/Press/GlyphVital.png"); }
+
+/* Read the chosen leaf on parchment. Keep the index within thumb reach. */
+.passport .sheet.leaves { max-width: 1152px; }
+.passport .leaves .index { width: 40%; }
+.passport .selector { margin-bottom: 5px; flex-shrink: 0; }
+.passport.compact .sheet.satchel, .passport.compact .sheet.leaves {
+    width: 97%; height: 97%; padding: 16px;
+}
+.passport.compact .leaves .selector .unity-button, .passport.compact .satchel .selector .unity-button {
+    margin: 2px; padding: 3px 2px;
+}
+.passport .selector .unity-button { padding: 5px 7px; flex-basis: 0; }
+.passport .leaves .leaf {
+    min-height: 65px;
+    padding: 6px var(--gap);
+    border-right-width: 0; border-top-width: 0;
+    border-bottom-color: var(--edge);
+    background-color: rgba(26, 56, 61, .47);
+    border-left-width: 3px;
+    margin: 0 0 2px;
+}
+.passport .leaf .seal { width: 34px; height: 34px; margin-right: 14px; }
+.passport .leaves .leaf:hover, .passport .leaves .leaf:focus {
+    border-left-color: var(--paper); background-color: var(--lit);
+}
+.passport .leaves .leaf.selected { background-color: var(--metal); border-left-color: #9c3d23; }
+.passport .leaves .leaf.selected:focus { background-color: var(--glint); }
+.passport .leaves .leaf.selected .unity-label { color: var(--deep); }
+.passport .leaf-heading {
+    border-bottom-width: 1px; border-bottom-color: #ad794c;
+    padding-bottom: 3px; margin-bottom: 9px;
+}
+.passport .note-face { width: 91px; height: 104px; margin-right: 14px; }
+.passport .note-seal { width: 55px; height: 55px; margin-right: 16px; }
+.passport .go-to { flex-basis: 0; align-items: center; padding: 0 5px 8px; }
+.passport .go-to .sister { width: 80px; height: 80px; }
+.passport .inset { margin-bottom: 8px; }
+.passport.tall .leaves .index { width: 100%; max-height: 32%; }
+.passport.tall .leaves .selector .unity-button { margin-top: 0; margin-bottom: 0; }
+.passport.short .note-face, .passport.tall .note-face { width: 60px; height: 70px; margin-right: 9px; }
+.passport.short .leaf-heading .heading, .passport.tall .leaf-heading .heading { font-size: var(--medium); }
+
+.passport .sheet.satchel { max-width: 1152px; }
+.passport .satchel .index { width: 43%; }
+.passport .satchel .item { width: 21%; margin: 1.5%; }
+.passport .satchel .selector .unity-button { padding: 4px; }
+.passport .satchel .pack-face { width: 82px; height: 88px; margin-right: 12px; }
+.passport .satchel .item-title {
+    border-bottom-width: 1px; border-bottom-color: #9c6633;
+    padding-bottom: 6px; margin-bottom: 4px;
+}
+.passport .satchel .item-title .glyph { width: 51px; height: 51px; margin-right: 7px; }
+.passport .satchel .item-title .sub { -unity-font-definition: var(--book); font-size: 28px; }
+.passport .satchel .socket.fits { border-width: 3px; border-color: #9f351f; }
+.passport .satchel .socket.fits:hover, .passport .satchel .socket.fits:focus { border-color: #42220f; }
+.passport.tall .satchel .index { width: 100%; max-height: 36%; }
+.passport.tall .satchel .item, .passport.short .satchel .item { height: 68px; margin: 1%; width: 22%; }
+.passport.tall .satchel .item .glyph, .passport.short .satchel .item .glyph { height: 35px; width: 35px; }
+.passport.tall .satchel .item-title .glyph, .passport.short .satchel .item-title .glyph { width: 35px; height: 35px; }
+.passport.tall .satchel .item-title .sub, .passport.short .satchel .item-title .sub { font-size: var(--medium); }
+
+/* Etched optical scale. The gold target is also doubled and the active
+   lane is hatched, so this remains readable without any hue distinction. */
+.passport.kiln .dock #map, .passport.kiln .dock #pack { display: none; }
+.passport .glass-instrument {
+    position: absolute; top: 10px; left: 50%; width: 376px; margin-left: -188px;
+    background-color: rgba(15, 33, 42, .961);
+    border-width: 1px; border-color: #b28b55;
+    border-top-left-radius: 22px; border-bottom-right-radius: 22px;
+    padding: 5px 16px 8px;
+}
+.passport .glass-instrument .glass-name {
+    font-size: var(--body); -unity-font-definition: var(--book);
+    margin-left: 9px;
+}
+.passport .glass-instrument .glass-strip { width: 100%; height: 32px; }
+.passport .glass-instrument .glass-cue { color: #ffe8ad; }
+.passport .glass-instrument.peril {
+    border-color: #ff9a76; background-color: rgba(67, 25, 28, .967);
+}
+.passport .glass-instrument.peril .glass-cue { color: #fff6db; }
+.passport .glass-instrument.exposed { border-color: #89ead4; }
+.passport .glass-instrument.exposed .glass-cue { color: #aff6df; }
+.passport .glass-keys {
+    position: absolute; left: 0; right: 0; bottom: 14px; justify-content: center;
+}
+.passport .glass-keys .optic {
+    min-height: 59px; min-width: 89px; padding: 8px 13px;
+    background-color: rgba(14, 33, 44, .968); border-radius: 0;
+    border-bottom-width: 3px; border-color: var(--metal);
+    -unity-font-definition: var(--book);
+}
+.passport .glass-keys .optic.brass { background-color: #ffce7e; color: var(--deep); border-color: #fff0c8; }
+.passport .glass-keys .optic.hot { border-bottom-color: #ff5b42; }
+.passport .glass-keys .leap {
+    border-radius: 28px; margin-left: 18px; border-color: #ff9476; padding: 6px 19px;
+}
+.passport .glass-keys .optic.leap:disabled { background-color: #41242c; color: var(--faint); }
+.passport .glass-keys .optic.strike-now { background-color: #9c2a15; border-color: var(--paper); color: white; }
+.passport .glass-keys .optic:hover { border-color: var(--paper); }
+.passport .glass-keys .optic:active { background-color: white; color: var(--ink); }
+.passport.rail-bound .instruments { left: 9px; margin-left: 0; width: 324px; bottom: 9px; }
+.passport.narrow-rail.rail-bound .instruments { top: 7px; bottom: auto; width: 318px; left: 6px; }
+.passport.narrow-rail.rail-bound .glass-instrument { width: 40%; max-width: 404px; left: 48%; margin-left: 0; }
+.passport.tall.kiln .instruments { top: 0; bottom: auto; left: 50%; width: 328px; margin-left: -164px; }
+.passport.tall.kiln .glass-instrument, .passport.tall.kiln.rail-bound .glass-instrument {
+    top: 66px; width: 78%; left: 3%; margin-left: 0;
+    padding: 4px 11px 6px;
+}
+.passport.tall.kiln .glass-instrument .glass-name { font-size: var(--tiny); margin-left: 4px; }
+.passport.tall.kiln .glass-instrument .mini { width: 19px; height: 21px; }
+.passport.tall .glass-keys .optic { min-width: 70px; padding: 4px 7px; font-size: var(--tiny); }
+.passport.tall .glass-keys .leap { margin-left: 5px; }
+.passport.tall .glass-keys .aim-keys { max-width: 99%; }
+.passport.short .glass-instrument { top: 5px; padding: 3px 12px 4px; }
+.passport.short .glass-instrument .glass-name, .passport.short .glass-cue { font-size: var(--tiny); }
+.passport.short .glass-instrument .mini { width: 19px; height: 19px; }
+.passport.short .glass-keys { bottom: 5px; }
+.passport.short .glass-keys .optic { min-height: 49px; }
+.passport.compact .glass-keys .optic { font-size: var(--tiny); }
+.passport.kiln .news, .passport.touch.fight.kiln .news {
+    top: 19%; bottom: auto; right: 2%; max-width: 24%;
+}
+.passport.tall.kiln .news, .passport.tall.touch.fight.kiln .news {
+    top: 182px; bottom: auto; left: 5%; right: 5%; max-width: 90%; align-items: center;
+}
+.passport.kiln .ink { top: auto; bottom: 88px; }
+.passport.tall.kiln .ink { top: 211px; bottom: auto; }
+
+.passport .last-light {
+    align-items: center; justify-content: space-between;
+}
+.passport .last-light .spool {
+    width: 100%; padding: 9px var(--side); align-items: center;
+}
+.passport .last-light .spool .unity-button {
+    min-height: 48px; min-width: 104px; background-color: var(--veil);
+    border-width: 1px; border-color: var(--edge);
+}
+.passport .last-light .spool .unity-button:hover,
+.passport .last-light .spool .unity-button:focus,
+.passport .last-light .spool .unity-button.selected {
+    background-color: var(--metal); border-color: var(--paper); color: var(--deep);
+}
+.passport .last-light .frame-counter {
+    background-color: var(--veil); border-left-width: 3px; border-left-color: var(--metal);
+    padding: 7px 14px 7px 9px; align-items: center;
+}
+.passport .last-light .frame-counter .mini { width: 29px; height: 28px; margin-right: 9px; }
+.passport .last-light .witness {
+    align-items: center; width: 86%; max-width: 762px; padding: 0 17px 13px;
+    background-color: rgba(15, 29, 34, .938); margin-bottom: 3.5%;
+    border-top-left-radius: 22px; border-bottom-right-radius: 22px;
+}
+.passport .last-light .witness .coin {
+    -unity-font-definition: var(--book); font-size: var(--medium);
+}
+.passport .last-light .film-edge { height: 3px; width: 90%; background-color: #675848; margin-bottom: 5px; }
+.passport .last-light .film-running { background-color: var(--metal); height: 3px; }
+.passport.tall .last-light .witness, .passport.short .last-light .witness {
+    width: 94%; margin-bottom: 13px; padding: 0 12px 9px;
+}
+.passport.short .last-light .witness .coin { font-size: var(--body); }
+.passport.short .last-light .spool, .passport.tall .last-light .spool { padding: 4px 7px; }
+.passport.short .last-light .spool .unity-button, .passport.tall .last-light .spool .unity-button { padding: 4px 9px; }
+.passport.short .last-light .film-edge { margin-bottom: 1px; }

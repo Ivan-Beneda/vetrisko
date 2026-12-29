@@ -34,7 +34,7 @@ namespace Vetrisko.Play
         public readonly Transform Root;
         public readonly string Name;
         readonly Dictionary<string,Transform> nodes=new Dictionary<string,Transform>(16);
-        readonly List<MeshRenderer> surfaces=new List<MeshRenderer>(12);
+        readonly List<Renderer> surfaces=new List<Renderer>(12);
         readonly Material paint;
         bool blinking;
         public Transform Part(string name) => nodes.TryGetValue(name,out var t)?t:null;
@@ -59,17 +59,68 @@ namespace Vetrisko.Play
                 surfaces.Add(Ground.MeshAt(part,filter.sharedMesh,paint));
             }
             Link("RibbonL","WingL"); Link("RibbonR","WingR");
-            Link("CalfL","LegL"); Link("CalfR","LegR");
-            Link("WristL","ArmL"); Link("WristR","ArmR");
+            var skin=prefab.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            if(skin)Bind(skin,flip);
             Link("ForeFootR","ForeR"); Link("ForeFootL","ForeL");
             Link("BackFootR","BackR"); Link("BackFootL","BackL");
-            Link("Look","Eyes"); Link("Eyes","Head");
-            Link("Brows","Head"); Link("Mouth","Head"); Link("Work","Chest");
-            Link("Braid","Head"); Link("Scarf","Chest");
-            Link("Head","Chest"); Link("Tail","Chest");
-            Link("ArmL","Chest"); Link("ArmR","Chest");
-            Link("Wheel","Chest");
+            Link("Work","Chest"); Link("Wheel","Chest");
+            if(!skin)
+            {
+                Link("Head","Chest"); Link("Tail","Chest");
+                Link("ArmL","Chest"); Link("ArmR","Chest");
+                Link("WristL","ArmL"); Link("WristR","ArmR");
+                Link("CalfL","LegL"); Link("CalfR","LegR");
+            }
+            if(name=="Newt")
+            {
+                Link("Jaw","Head");Link("Tail0","Chest");
+                foreach(var k in new[]{"L","R"})
+                {
+                    Link("Eye"+k,"Head");Link("Fan"+k,"Head");
+                    for(int i=0;i<3;i++)Link("Rib"+i+k,"Chest");
+                }
+                for(int i=0;i<3;i++)Link("Vein"+i,"Chest");
+                for(int i=1;i<5;i++)Link("Tail"+i,"Tail"+(i-1));
+            }
             Root.localScale=Vector3.one*size;
+        }
+
+        // Use the source mesh's bind poses and influences directly. FBX bone
+        // axes depend on each bone's rest direction. A Y-up control at every
+        // joint leaves the rest rotation on a child, preserving the original
+        // bind matrices and cross-joint blends.
+        void Bind(SkinnedMeshRenderer skin,Quaternion flip)
+        {
+            var bones=skin.bones;
+            var links=new Transform[bones.Length];
+            for(int i=0;i<bones.Length;i++)
+            {
+                var joint=bones[i];
+                var control=Ground.Node(joint.name,Root,flip*joint.position);
+                nodes.Add(joint.name,control);
+                var link=Ground.Node("Bind",control);
+                link.localRotation=flip*joint.rotation;
+                link.localScale=joint.lossyScale;
+                links[i]=link;
+            }
+            foreach(var joint in bones)
+            {
+                if(joint.parent!=null&&nodes.TryGetValue(joint.parent.name,out var anchor))
+                    nodes[joint.name].SetParent(anchor,true);
+            }
+            var part=Ground.Node("Weave",Root,flip*skin.transform.position);
+            part.localRotation=flip*skin.transform.rotation;
+            part.localScale=skin.transform.lossyScale;
+            var cloth=part.gameObject.AddComponent<SkinnedMeshRenderer>();
+            cloth.sharedMesh=skin.sharedMesh;
+            cloth.sharedMaterial=paint;
+            cloth.bones=links;
+            cloth.rootBone=Root;
+            cloth.localBounds=new Bounds(Vector3.up*.92f,new Vector3(3.1f,2.7f,3.8f));
+            cloth.quality=SkinQuality.Bone4;
+            cloth.lightProbeUsage=LightProbeUsage.Off;
+            cloth.reflectionProbeUsage=ReflectionProbeUsage.Off;
+            surfaces.Add(cloth);
         }
 
         void Link(string child,string parent)
@@ -77,6 +128,7 @@ namespace Vetrisko.Play
             var a=Part(child); var b=Part(parent);
             if(a && b) a.SetParent(b,true);
         }
+        public MeshRenderer Surface(string key)=>Part(key).GetChild(0).GetComponent<MeshRenderer>();
         public void Angle(string name,float pitch=0,float yaw=0,float roll=0)
         {
             if(nodes.TryGetValue(name,out var t)) t.localRotation=Quaternion.Euler(pitch,yaw,roll);
@@ -102,13 +154,15 @@ namespace Vetrisko.Play
         public Transform Root=>Body.Root;
         public readonly Dictionary<Item,Sculpture> Weapons=new Dictionary<Item,Sculpture>();
         public Sculpture Weapon { get; private set; }
-        readonly Transform chest;
-        readonly Vector3 chestBase;
+        readonly Transform chest,waist;
+        readonly Vector3 chestBase,waistBase,torso;
         float phase,run,yaw;
         public Figure(string name,Transform parent,Material paint,float size=1)
         {
             Body=new Sculpture(name,parent,paint,size);
             chest=Body.Part("Chest"); chestBase=chest.localPosition;
+            waist=Body.Part("Waist");waistBase=waist.localPosition;
+            torso=Root.InverseTransformPoint(chest.position);
             FaceRig(name);
             if(name=="Ada")
             {
@@ -129,6 +183,7 @@ namespace Vetrisko.Play
             yaw=dt==0?dir:LerpAngle(yaw,dir,1-Exp(-dt*5));
             Body.Place(pos,yaw);
             float breath=Sin(t*2.7f+phase);
+            Relax(t,breath);
             chest.localPosition=chestBase+Vector3.up*(.013f*breath);
             Body.Angle("Chest",1+breath*1.1f,Sin(t+phase)*1.5f);
             Body.Angle("Head",breath*2,Sin(t*1.14f+phase)*7);
@@ -142,15 +197,6 @@ namespace Vetrisko.Play
             else if(work.gameObject.activeSelf)work.gameObject.SetActive(false);
         }
 
-        public void Speak(float t,bool calm)
-        {
-            Expression(t,true,calm);
-            if(calm)return;
-            float beat=Sin(t*2.7f), hand=SmoothStep(0,1,Clamp01(.17f+.78f*Sin(t*1.78f)));
-            Body.Angle("Head",4*beat+2*Sin(t*6.86f),5*Sin(t+.7f));
-            Body.Angle("ArmR",-7-hand*25,11*hand,7+14*hand);
-            Body.Angle("WristR",-21-hand*29,12*beat);
-        }
 
         public void Hero(Adventure state,Material blink,float dt,float t)
         {
@@ -206,6 +252,7 @@ namespace Vetrisko.Play
             }
             Body.Angle("Scarf",run*17+Sin(t*6)*6,Sin(t*4.8f)*16+turn*.31f,-step*7);
             Body.Angle("Braid",run*14+Cos(phase)*6,step*11+Sin(t*2)*4);
+            FollowThrough(state,dt,t,step,cut,jump,arc);
         }
     }
 

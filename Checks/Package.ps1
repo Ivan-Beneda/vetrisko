@@ -3,7 +3,7 @@ param([string] $Archive, [string] $Player, [switch] $Smoke)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if (!$Player) { $Player = Join-Path $root 'Builds/Windows' }
-if (!$Archive) { $Archive = Join-Path $root 'Builds/Vetrisko-Windows-1.2.0.zip' }
+if (!$Archive) { $Archive = Join-Path $root 'Builds/Vetrisko-Windows-1.3.0.zip' }
 $path = [IO.Path]::GetFullPath($Archive)
 $sum = $path + '.sha256'
 if ((Test-Path -LiteralPath $path) -or (Test-Path -LiteralPath $sum)) { throw 'Choose a new package name.' }
@@ -85,6 +85,10 @@ foreach ($check in $checks) {
     $air = Select-String -SimpleMatch -LiteralPath $record -Pattern ('VETRISKO AIR ' + $check.E + ' ')
     if (!$air -or $air.Line -notmatch 'knots=(\d+) stamps=\1 retries=(\d+) ticks=') { throw "Missing survey proof for $($check.E)" }
     if ($check.E -eq 'Hearth' -and $Matches[2] -ne '1') { throw "Expected one retried leg" }
+    $glass = Select-String -SimpleMatch -LiteralPath $record -Pattern ('VETRISKO GLASS ' + $check.E + ' ')
+    $lamp = if ($check.E -eq 'Hearth') { 'ferry' } else { 'road' }
+    if (!$glass -or !$glass.Line.Contains("lamp=$lamp loaded=True")) { throw "Missing $lamp proof for $($check.E)" }
+    Write-Output $glass.Line
     Write-Output $air.Line
     Write-Output $match.Line
 }

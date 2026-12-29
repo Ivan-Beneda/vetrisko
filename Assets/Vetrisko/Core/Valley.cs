@@ -31,21 +31,23 @@ namespace Vetrisko
         Village, Quarry, Forest, Ridge, Lake, Goat,
         NoteVillage, NoteQuarry, NoteForest, NoteLake,
         BoxRoof, BoxShed, BoxRuin, BoxLake, BoxBridge, BoxPeak,
-        Wheel, Beacon, Father, Sail
+        Wheel, Beacon, Father, Sail,
+        Glassmaker, Skipper, Furnace, Crucible, RoadLamp, FerryLamp
     }
 
-    public enum Breed { Hound, Moth, Warden, Hart }
+    public enum Breed { Hound, Moth, Warden, Hart, Newt }
     public enum TerrainKind { Home, Mill, Hut, Shop, WindTower, Pillar, Boulder, Well, Cart, Market }
     public enum Route { None, Hearth, March, Free }
     public enum Ally { None, Kestrel, Fox }
     public enum Talent { Heart, Steel, Stride, Gale }
-    public enum Job { Valley, Rescue, Medicine, Herd, Prospect, Hunt, Archive, Arena, Signal, Chart }
+    public enum Job { Valley, Rescue, Medicine, Herd, Prospect, Hunt, Archive, Arena, Signal, Chart, Sisters, Kiln, Light }
     public enum Sequence { None, Vanes, Bells, Water }
     public enum Gear { None, Weapon, Armour, Charm, Use, Material, Quest }
     public enum Item
     {
         Empty, Knife, Pike, Bow, Foil, StormBow, Coat, Mail, Cloak, Amber, Feather, Compass,
-        Tonic, Soup, Salt, Plant, Rock, Plume, Cog, Shaft, Key, Journal, Chime, Atlas
+        Tonic, Soup, Salt, Plant, Rock, Plume, Cog, Shaft, Key, Journal, Chime, Atlas,
+        Sliver, Prism, Lens
     }
 
     public readonly struct Place
@@ -59,7 +61,8 @@ namespace Vetrisko
         public bool IsCamp => Id >= Point.Village && Id <= Point.Lake;
         public bool IsLetter => Id >= Point.NoteVillage && Id <= Point.NoteLake;
         public bool IsCache => Id >= Point.BoxRoof && Id <= Point.BoxPeak;
-        public bool IsPerson => Id >= Point.Home && Id <= Point.Apprentice || Id == Point.Farewell || Id == Point.Father;
+        public bool IsPerson => Id >= Point.Home && Id <= Point.Apprentice || Id == Point.Farewell || Id == Point.Father ||
+            Id == Point.Glassmaker || Id == Point.Skipper;
     }
 
     public readonly struct Obstacle
@@ -127,7 +130,13 @@ namespace Vetrisko
             new Place(Point.Wheel,77,-54,"Vodné koleso","Water wheel"),
             new Place(Point.Beacon,14,91,"Strážny zvon","Watch bell"),
             new Place(Point.Father,14,98,"Pavol • Adin otec","Pavol • Ada’s father"),
-            new Place(Point.Sail,10,73,"Plátenné krídlo","Canvas wing")
+            new Place(Point.Sail,10,73,"Plátenné krídlo","Canvas wing"),
+            new Place(Point.Glassmaker,-13,-18,"Ruža • sklárka","Ruža • glassblower"),
+            new Place(Point.Skipper,60,-43,"Zora • prievozníčka","Zora • ferrymaster"),
+            new Place(Point.Furnace,-89,-43,"Výheň pod skalou","Sheltered kiln"),
+            new Place(Point.Crucible,-98,-43,"Taviaca misa","Melting bowl"),
+            new Place(Point.RoadLamp,-96,-27,"Cestná lampa","Road lantern"),
+            new Place(Point.FerryLamp,68,-51,"Lodná lampa","Ferry lantern")
         };
         public static Place At(Point id) => Places[(int)id];
 
@@ -226,13 +235,24 @@ namespace Vetrisko
             float heights=Smooth((z-60)/16)*8.5f;
             float foothill=Smooth((MathF.Abs(x)-17)/12)*Smooth((z-60)/12);
             float shore=Smooth((x-32)/22)*Smooth((-z-43)/13);
-            return valley*low*(1-shore)+heights+foothill*(3+1.6f*MathF.Sin(x*.21f+z*.15f))
+            float relief=valley*low*(1-shore)+heights+foothill*(3+1.6f*MathF.Sin(x*.21f+z*.15f))
                 -.62f*Smooth((-z-32)/16);
+            // The cooled working floor is level. This does not add a collision
+            // volume over any position that could be saved in the older valley.
+            // A wagon can approach from the north without a step in the
+            // road. The old 4.1 m skirt could rise over a metre per metre.
+            if(x< -66 && z< -11)
+            {
+                float court=Smooth((31.7f-V.Dist(new V(x,z),At(Point.Crucible).Pos))/18);
+                relief+=(1.46f-relief)*court;
+            }
+            return relief;
         }
         public static string Area(V p,bool en)
         {
             if(p.Z>59) return en?"The High Pass":"Vysoké sedlo";
             if(p.Z>45 || MathF.Abs(p.X)<12&&p.Z>37) return en?"Bridge of Vows":"Most prísah";
+            if(p.X< -82&&p.Z< -23) return en?"The Glassworks":"Stará skláreň";
             if(p.X<-49) return p.Z< -15?(en?"The Stone Ring":"Kamenný kruh"):(en?"Slate Quarry":"Bridlicový lom");
             if(p.X>42) return p.Z< -19?(en?"Silent Lake":"Tiché pleso"):(en?"Whispering Pines":"Šumiace boriny");
             if(p.Z>1||p.X<-23) return en?"Wind fields":"Veterné polia";
@@ -255,6 +275,36 @@ namespace Vetrisko
             }
             return true;
         }
+        // Keep the 1.0–1.2 walkability contract for loading profiles. New
+        // furniture deflects motion only. A traveller once standing inside a
+        // new post can step out in either direction without editing their save.
+        public static readonly V Display=new V(-14.21f,-15.99f);
+        public static readonly V Handle=new V(-90.24f,-41.82f);
+        public static readonly V CartLantern=new V(-95.36f,-26.32f);
+        public static readonly V BoatLantern=new V(68.41f,-52.01f);
+        static readonly (V center,float radius)[] fixtures={
+            (Display,.648f),(Display+new V(-1.1f,0),.575f),(Display+new V(1.1f,0),.575f),
+            (Handle,.393f),(CartLantern,.33f),(BoatLantern,.33f),
+            (Refraction.Receiver(-.88f),1.01f),(Refraction.Receiver(0),1.01f),
+            (Refraction.Receiver(.88f),1.01f),(Refraction.Centre,1.43f)
+        };
+        static V Deflect(V p,V q,float radius)
+        {
+            if(p.Z> -13||p.X> -10&&p.X<64)return q;
+            foreach(var fixture in fixtures)
+            {
+                V offset=q-fixture.center;
+                float gap=radius+fixture.radius;
+                if(offset.Sq>=gap*gap)continue;
+                V previous=p-fixture.center;
+                if(previous.Sq<gap*gap-.001f)continue;
+                q=fixture.center+offset.Unit*(gap+.002f);
+            }
+            if(q.Z>= -56&&q.Z<= -30)
+                q=new V(MathF.Max(q.X,-113.61f+radius),q.Z);
+            return q;
+        }
+
         public static V Move(V p,V delta,bool open,float r=.5f)
         {
             // Small swept steps prevent diagonal dashes through a corner or a locked gate.
@@ -276,6 +326,7 @@ namespace Vetrisko
                     V d=q-b.Pos; float rad=r+b.Radius;
                     if(d.Sq<rad*rad) q=b.Pos+d.Unit*(rad+.001f);
                 }
+                if(step.Sq>0)q=Deflect(p,q,r);
                 if(Walkable(q,open,r)) p=q;
             }
             return p;

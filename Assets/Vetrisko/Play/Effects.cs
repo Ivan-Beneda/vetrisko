@@ -112,6 +112,18 @@ namespace Vetrisko.Play
                         Toss(glint,art.Line,point,spray,.45f,.01f,.412f,132,5,yaw,66);
                     }
                     break;
+                case Cue.Prism:
+                    var glass=s.Pos.X < -103?floor+Vector3.up*2.35f:hit;
+                    Toss(crest,art.Line,glass,Vector3.up*.39f,.39f,1.56f,.49f,0,0,90,90);
+                    Pop(glass,10,art.Ice,.72f,.67f);
+                    break;
+                case Cue.Fracture:
+                    for(int i=0;i<15;i++)
+                    {
+                        Vector3 spray=Brush.Circle(Pick(-PI,PI))*Pick(2,5)+Vector3.up*Pick(1.43f,4.2f);
+                        Toss(glint,i%2==0?art.Ice:art.Line,hit+Vector3.up*.76f,spray,.45f,.008f,.72f,169,6,54,30);
+                    }
+                    break;
                 case Cue.Bell:
                     for(int i=0;i<3;i++)
                         Toss(crest,art.Line,floor+Vector3.up*(i*.26f),Vector3.up*.53f,

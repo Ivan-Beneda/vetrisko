@@ -7,7 +7,9 @@ namespace Vetrisko
     {
         Leave, Begin, Kestrel, Fox, Trade, Craft, Offer, Deliver, AcceptHunt, ClaimHunt, Help, Fetch,
         Lead, Return, Take, Solve, Seal, Open, Read, Thank, Trial, Listen, Hearth, March, Free, Ring, Reunion,
-        Sail, WestRoad, EastRoad, LongRoad, GiveMap
+        Sail, WestRoad, EastRoad, LongRoad, GiveMap,
+        AskMila, FindGlass, JoinClasp, WearPrism, TestLight, Stoke,
+        OfferLens, KeepLens, LightRoad, LightFerry
     }
 
     public readonly struct Reply
@@ -31,7 +33,7 @@ namespace Vetrisko
     {
         public Page Dialogue(Point p)
         {
-            if(Flight!=null||!Near(p)||!Visible(p)||Valley.At(p).IsCamp||Valley.At(p).IsCache||TrialRunning||Ringing ||
+            if(Refraction!=null||Flight!=null||!Near(p)||!Visible(p)||Valley.At(p).IsCamp||Valley.At(p).IsCache||TrialRunning||Ringing ||
                Puzzle!=Sequence.None) return null;
             var page=new Page(p);
             if(Guarded(p))
@@ -51,6 +53,10 @@ namespace Vetrisko
             }
             else switch(p)
             {
+                case Point.Glassmaker: case Point.Skipper: case Point.Furnace:
+                case Point.Crucible: case Point.RoadLamp: case Point.FerryLamp:
+                    GlassWords(p,page);
+                    break;
                 case Point.Home:
                     if(Marked(Point.Sail)&&!Done(Job.Chart))
                     {
@@ -60,9 +66,13 @@ namespace Vetrisko
                     else if(Done(Job.Chart)) page.Text=Homing();
                     else if(!Marked(p))
                     {
-                        page.Text=T("Ada? Tvoj otec vravieval, že zablúdiš aj domov. Mlyn sa pred týždňom zastavil. Niko niesol nový hriadeľ zo západu, no vyplašili ho tie stroje. Nájdi ho za dedinou.",
-                        "Ada? Your father always said you would get lost coming home. The mill stopped a week ago. Niko was bringing a new spindle from the west when those machines spooked him. Look past the village.");
-                        page.Add(Choice.Begin,T("Zistím, čo sa stalo.","I’ll find out what happened."));
+                        page.Text=AskedMila?T(
+                            "Včera tu bol. Na prahu si očistil topánky a do domu ani nevkročil. Vraj kým stojí mlyn, on si nesadne. Niko ho videl naposledy.",
+                            "He came by yesterday. Wiped his boots on the step and never came in. Said he wouldn’t sit down until the mill turned. Niko saw him last."):
+                            T("Ada? Po siedmich rokoch… Poď bližšie. Ešte máš múku za uchom? Dnes by si ju tu hľadala márne. Niko niesol hriadeľ k mlynu. Za posledným domom ho zahnali kovové vlky.",
+                            "Ada? Seven years… Come here. Still got flour behind your ears? You won’t find any here today. Niko had the spindle for the mill. Metal wolves ran him off just past the last house.");
+                        page.Add(Choice.Begin,T("Idem po Nika. Kadiaľ šiel?","I’ll find Niko. Which way?"));
+                        if(!AskedMila)page.Add(Choice.AskMila,T("Mila, kde je otec?","Mila, where’s Father?"));
                     }
                     else if(!Marked(Point.Mill)) page.Text=Marked(Point.Spindle)?
                         T("Dobre. Na mlyne otoč všetky tri značky dohora. Keď pohneš jednou, tá napravo sa pohne opačne.",
@@ -78,6 +88,8 @@ namespace Vetrisko
                     }
                     else page.Text=Ending!=Route.None?Epilogue(Ending):T("Na mlyn bude treba viac než zopár závanov. Za mostom sa určite dozvieš, kam mizne zvyšok vetra.",
                         "A mill needs more than an occasional breeze. Cross the bridge to find out where the rest of the wind goes.");
+                    if(Marked(Point.Mill)&&Friend!=Ally.None&&!Begun(Job.Sisters)&&!page.Allows(Choice.GiveMap))
+                        page.Add(Choice.FindGlass,T("Kto rozvešal na trhu všetko to sklo?","Who hung all that glass in the market?"));
                     break;
                 case Point.Trader:
                     page.Text=T("Nakúp, čo unesieš. Za oceľ a súčiastky platím hneď. Poľovnícky luk? Jeden zostal aj v starej truhlici za stodolou.",
@@ -256,6 +268,16 @@ namespace Vetrisko
             if(page==null||!page.Allows(id)) return false;
             switch(id)
             {
+                case Choice.Leave: OfferAt=Point.None;break;
+                case Choice.AskMila: AskedMila=true;break;
+                case Choice.FindGlass: Focus=Job.Sisters;
+                    Say("Ruža! Pri domčeku so zelenými okenicami.","Ruža! By the house with green shutters."); break;
+                case Choice.JoinClasp: TakeHalf(p); break;
+                case Choice.WearPrism: return Equip(Item.Prism);
+                case Choice.TestLight: case Choice.Stoke: return StartGlass(id==Choice.TestLight);
+                case Choice.OfferLens: OfferAt=p;break;
+                case Choice.KeepLens: OfferAt=Point.None;break;
+                case Choice.LightRoad: case Choice.LightFerry: DeliverLens(p);break;
                 case Choice.Begin: Mark(p); Focus=Job.Valley; Award(18,4); break;
                 case Choice.Kestrel: case Choice.Fox:
                     Friend=id==Choice.Kestrel?Ally.Kestrel:Ally.Fox;

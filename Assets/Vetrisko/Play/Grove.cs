@@ -189,8 +189,13 @@ namespace Vetrisko.Play
             }
         }
 
+        static bool OnGlassFloor(V p)=>p.X< -79&&p.Z< -23&&V.Dist(p,Refraction.Centre)<18.4f||
+            V.Dist(p,Valley.Display)<2.78f||V.Dist(p,Valley.At(Point.Skipper).Pos)<3.15f||
+            V.Dist(p,Valley.BoatLantern)<2.72f;
+
         bool HedgeClear(V p)
         {
+            if(OnGlassFloor(p))return false;
             if(Valley.BridgeDeck(p,3.8f)||!Valley.Walkable(p,true,.54f)||RoadDistance(p)<1.86f) return false;
             if((p-Valley.At(Point.Wheel).Pos).Sq<26 || (p-Valley.At(Point.Beacon).Pos).Sq<62) return false;
             if(V.Dist(p,new V(0,-14))<9.3f || V.Dist(p,Valley.At(Point.Trial).Pos)<13.4f ||

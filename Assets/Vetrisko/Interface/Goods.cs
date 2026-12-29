@@ -69,6 +69,7 @@ namespace Vetrisko.Play
                 }
                 break;
             }
+            if(valid&&game.Current==Panel.Bag)game.Bookmark();
             selected=item;
             Again("slot-"+item);
             if(!valid)Notice(T("Sem predmet nepatrí.","This item does not fit here."),false);
@@ -83,7 +84,7 @@ namespace Vetrisko.Play
             Icon(button,item);
             string caption=stock?Catalogue.Find(item).Price.ToString():A.Equipped(item)?T("Nosím","Worn"):"×"+A.Count(item);
             Text(button,caption,"caption");
-            button.tooltip=Name(item);
+            button.tooltip=Name(item)+"  "+caption;
             if(drag)
             {
                 button.AddManipulator(new ItemMotion(this,item));
@@ -95,10 +96,22 @@ namespace Vetrisko.Play
         void ReadItem(E right,Item id)
         {
             var g=Catalogue.Find(id);
-            var head=Node(right,"line");
+            var head=Node(right,"line item-title");
             Icon(head,id);
-            Text(head,"  "+Name(id),"sub expand coin","item-name");
+            Text(head,"  "+Name(id),"sub prose expand coin","item-name");
             Text(right,g.Detail(En),"prose padded");
+            if(id==Item.Prism)Text(right,A.ClaspBenefit(),"prose mint","clasp-status");
+            if(g.Type==Gear.Charm&&!A.Equipped(id)&&A.Charm!=Item.Empty)
+            {
+                Text(right,T("Terajší talizman  ·  ","Current charm  ·  ")+Name(A.Charm),"prose rust small");
+                if(A.Charm==Item.Amber)
+                    Text(right,T("Najviac zdravia  ","Maximum health  ")+(A.HpMax-20),"prose rust small");
+            }
+            if(id==Item.Tonic||id==Item.Soup)
+            {
+                int after=Min(A.HpMax,A.Hp+g.Power);
+                Text(right,T("Zdravie  ","Health  ")+A.Hp+T("  na  ","  to  ")+after+" / "+A.HpMax,"prose mint");
+            }
             if(g.Type==Gear.Weapon||g.Type==Gear.Armour)
             {
                 bool weapon=g.Type==Gear.Weapon;
@@ -110,54 +123,146 @@ namespace Vetrisko.Play
             }
             Text(right,T("V batohu  ","In the pack  ")+A.Count(id),"small dim");
         }
+        enum Pouch { All, Gear, Stores, Quest }
+        Pouch pouch;
+        Item requested;
+        bool touchDrag;
+        static Pouch Pocket(Item id)=>Catalogue.Find(id).Type switch
+        {
+            Gear.Material or Gear.Use=>Pouch.Stores,
+            Gear.Quest=>Pouch.Quest,
+            _=>id==Item.Prism||id==Item.Atlas||id==Item.Chime?Pouch.Quest:Pouch.Gear
+        };
+        bool Fits(Item id,Pouch filter)=>filter==Pouch.All||Pocket(id)==filter||
+            filter==Pouch.Gear&&Catalogue.IsUnique(id);
+        // The narrow landscape page has two short columns. Give the
+        // pocket and leaf selectors the full line above both in that case.
+        E Selector(E index,string id)
+        {
+            var strip=Node(null,"line selector",id);
+            if(!Tall&&Root.ClassListContains("compact"))
+            {
+                var columns=index.parent.parent;
+                var sheet=columns.parent;
+                sheet.Insert(sheet.IndexOf(columns),strip);
+            }
+            else index.parent.Insert(0,strip);
+            return strip;
+        }
+        void PocketTabs(E left)
+        {
+            var tabs=Selector(left,"pockets");
+            void Filter(Pouch slot,string caption)
+            {
+                Item firstItem=order.Find(id=>Fits(id,slot));
+                Button(tabs,caption,()=>
+                {
+                    pouch=slot;
+                    if(!Fits(selected,pouch))selected=firstItem;
+                    Render(Panel.Bag);
+                },"small expand "+(pouch==slot?"selected":""),"pocket-"+slot,firstItem!=Item.Empty);
+            }
+            Filter(Pouch.All,T("Všetko","All"));
+            Filter(Pouch.Gear,T("Výstroj","Gear"));
+            Filter(Pouch.Stores,T("Zásoby","Stores"));
+            Filter(Pouch.Quest,T("Príbeh","Story"));
+        }
+        void LinkPage(E right)
+        {
+            Job? link=selected switch
+            {
+                Item.Sliver=>Job.Sisters,
+                Item.Prism=>A.Done(Job.Kiln)?Job.Light:Job.Kiln,
+                Item.Lens=>Job.Light,
+                Item.Atlas=>Job.Chart,
+                Item.Chime=>Job.Signal,
+                Item.Shaft or Item.Key=>Job.Valley,
+                Item.Journal=>Job.Archive,
+                _=>null
+            };
+            if(!link.HasValue||!Known(link.Value))return;
+            Button(right,T("Denník  ·  ","Journal  ·  ")+A.Title(link.Value),
+                ()=>{fromPack=link;game.Open(Panel.Journal);},"","read-item");
+        }
+
         void Bag(bool fresh)
         {
-            if(fresh||A.Count(selected)<1)selected=A.Weapon;
-            var w=Sheet(T("Výbava","Equipment"),"",true);
+            var w=Sheet(T("Výbava","Equipment"),"satchel",true);
             TwoPages(w,out var left,out var right);
             order.RemoveAll(id=>A.Count(id)<1);
             foreach(var g in Catalogue.All)
                 if(g.Id!=Item.Empty&&A.Count(g.Id)>0&&!order.Contains(g.Id))order.Add(g.Id);
-            if(!Tall&&!Short)
+            if(fresh)
+            {
+                pouch=Pouch.All;touchDrag=false;
+                selected=requested!=Item.Empty&&A.Count(requested)>0?requested:A.Weapon;
+                requested=Item.Empty;
+            }
+            if(A.Count(selected)<1)selected=order.Find(id=>Fits(id,pouch));
+            if(selected==Item.Empty)selected=A.Weapon;
+            if(!Fits(selected,pouch))pouch=Pouch.All;
+            PocketTabs(left);
+            if(!Tall&&!Short&&!Root.ClassListContains("compact"))
             {
                 var wearer=Node(left,"line wearer");
-                Portrait(wearer,"Ada","cameo-small");
+                Portrait(wearer,"Ada","pack-face");
                 var names=Node(wearer,"expand");
                 Text(names,"Ada  ·  "+T("úroveň ","level ")+A.Level,"sub coin");
-                Text(names,Valley.Area(A.Pos,En),"small dim prose");
+                Text(names,T($"Zdravie  {A.Hp}/{A.HpMax}     Výdrž  {RoundToInt(A.Stamina)}",
+                    $"Health  {A.Hp}/{A.HpMax}     Stamina  {RoundToInt(A.Stamina)}"),"small dim prose");
             }
             var grid=Node(left,"line wrap","pack-grid");
-            foreach(Item id in order)Slot(grid,id,()=>{selected=id;Again("slot-"+id);},true);
-            Text(left,T("Vyber predmet alebo ho potiahni na výbavu. Potiahnutím na iný predmet ich vymeníš.",
+            foreach(Item id in order)
+                if(Fits(id,pouch))Slot(grid,id,()=>{selected=id;Again("slot-"+id);},true);
+            if(!game.Touch)Text(left,T("Vyber predmet alebo ho potiahni na výbavu. Potiahnutím na iný predmet ich vymeníš.",
                 "Select an item or drag it to its gear slot. Drop it on another item to swap places."),"prose small dim padded");
             ReadItem(right,selected);
+            UseItem(right);
+            LinkPage(right);
+            Belt(right);
+            if(game.Touch)
+                Button(right,touchDrag?T("Hotovo  ·  vrátiť posúvanie","Done  ·  scroll again"):
+                    T("Presúvať predmety  ·  ťahom","Reorder items  ·  drag"),
+                    ()=>{touchDrag=!touchDrag;Again("touch-drag");},"small top","touch-drag");
+        }
+
+        void UseItem(E right)
+        {
             bool unique=Catalogue.IsUnique(selected),use=Catalogue.Find(selected).Type==Gear.Use;
-            if(unique||use)
+            if(!unique&&!use)return;
+            string action=unique?A.Equipped(selected)?T("Používaš","Equipped"):T("Nasadiť","Equip"):T("Použiť","Use");
+            bool locked=A.Refraction!=null&&Catalogue.Find(selected).Type==Gear.Charm;
+            if(locked&&!A.Equipped(selected))
+                Text(right,T("Počas skúšky potrebuješ sponu.","The kiln needs your clasp."),"prose rust small");
+            Button(right,action,()=>
             {
-                string action=unique?A.Equipped(selected)?T("Používaš","Equipped"):T("Nasadiť","Equip"):T("Použiť","Use");
-                Button(right,action,()=>
-                {
-                    bool ok=unique?A.Equip(selected):A.Use(selected);
-                    if(ok)game.Bookmark();
-                    Again("slot-"+(A.Count(selected)>0?selected:A.Weapon));
-                    if(!ok)Notice(T("Tento predmet teraz nevyužiješ.","This item cannot help right now."),false);
-                },"main top","use-item",!A.Equipped(selected));
-            }
+                bool ok=unique?A.Equip(selected):A.Use(selected);
+                if(ok)game.Bookmark();
+                Again(A.Count(selected)>0?"slot-"+selected:null);
+                if(!ok)Notice(T("Tento predmet teraz nevyužiješ.","This item cannot help right now."),false);
+            },"main top","use-item",!A.Equipped(selected)&&!locked);
+        }
+
+        void Belt(E right)
+        {
             Rule(right);
             var belt=Node(right,"line wrap");
             void Socket(Item id,Gear type,string caption)
             {
+                bool canChange=Catalogue.Find(selected).Type==type&&selected!=id&&
+                    !(A.Refraction!=null&&type==Gear.Charm);
                 var socket=Button(belt,"",()=>
                 {
-                    if(Catalogue.Find(selected).Type==type)
+                    if(canChange)
                     {
                         if(A.Equip(selected))game.Bookmark();
                     }
                     else if(id!=Item.Empty)selected=id;
                     Again("slot-"+selected);
-                },"socket","socket-"+type);
+                },"socket "+(canChange?"fits":""),"socket-"+type,id!=Item.Empty||canChange);
                 if(id!=Item.Empty)Icon(socket,id);
                 Text(socket,caption,"small center prose");
+                socket.tooltip=canChange?T("Nasadiť  ","Equip  ")+Name(selected):caption+"  "+Name(id);
                 targets.Add((socket,id,type));
             }
             Socket(A.Weapon,Gear.Weapon,T("Zbraň","Weapon"));
@@ -293,6 +398,10 @@ namespace Vetrisko.Play
             void Down(PointerDownEvent e)
             {
                 if(e.button!=0||pointer!=-1||desk.inHand!=Item.Empty)return;
+                // While browsing on glass, native buttons can hand vertical
+                // swipes to the ScrollView. Rearranging is an explicit mode.
+                if(e.pointerType!=UnityEngine.UIElements.PointerType.mouse&&desk.game.Touch&&
+                    !(desk.game.Current==Panel.Bag&&desk.touchDrag))return;
                 start=e.position;pointer=e.pointerId;moving=false;
                 target.CapturePointer(pointer);
                 target.Focus();

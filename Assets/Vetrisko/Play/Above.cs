@@ -132,6 +132,7 @@ namespace Vetrisko.Play
             Shader.SetGlobalVector("_VetriskoFocus",new Vector4(p.x,p.y+1.29f,p.z,1));
             land.Step(state,eye,dt,clock,false,lean,p);
             relay.Step(state,dt,clock,0,calm,lean,false);
+            glass.Step(state,Hero,Rig.Camera,false,true,dt,clock,calm,lean);
             hoop.Visible(!trip.Approach);
             if(!trip.Approach)LayKnot(hoop,trip.Next,t);
             bool more=trip.Mapped+2<=trip.Course.Count&&trip.Remaining<14;
@@ -184,6 +185,7 @@ namespace Vetrisko.Play
             Body.Flash(false,null);
             Weapon?.Visible(false);Weapon=null;
             Root.SetPositionAndRotation(point,turn);
+            Relax(t,0);
             chest.localPosition=chestBase;
             Body.Angle("Chest");
             Body.Angle("Head",air*-8,calm?0:7*Sin(t));

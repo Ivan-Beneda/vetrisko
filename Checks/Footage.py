@@ -52,7 +52,44 @@ words = {
     "medallion": ("Medailón po poryve obnoví úskok.", "With the locket, Gust readies a dodge."),
 }
 
+# Two uninterrupted passes through the fight. The second keeps the whole
+# sequence from the centre pane through the wave and last weapon strike.
+light_edit = [
+    ("cover", 0, 48),
+    ("valley", 5, 60),
+    ("mila", 5, 69),
+    ("ruza", 7, 84),
+    ("lake-path", 0, 65),
+    ("clasp", 5, 72),
+    ("approach", 44, 66),
+    ("plate", 25, 120),
+    ("guardian", 75, 75),
+    ("guardian", 402, 291),
+    ("routes", 6, 90),
+    ("tea-title", 271, 122),
+]
+
+light_tracks = {
+    0: ("Vetrisko · Druhé svetlo", "Vetrisko · A second light"),
+    108: ("Po oprave mlyna sa vráť na trh.", "Repair the mill and return to the market."),
+    177: ("Ruža má polovicu sklenenej spony.", "Ruža has half a glass clasp."),
+    261: ("Druhú nosí jej sestra Zora.", "Zora, her sister, wears the other half."),
+    326: ("V batohu si pripni sponu.", "Equip the prism clasp in your pack."),
+    398: ("Za kruhom stojí stará skláreň.", "Beyond the ring lies an old glassworks."),
+    464: ("Veď lúč z jedného skla na druhé.", "Guide the beam from one pane to the next."),
+    584: ("Poryvom otvoríš prvé rebro.", "A gust opens the first rib."),
+    659: ("Pozor na vlnu. Priprav si úskok.", "Watch for the wave. Get ready to dodge."),
+    764: ("Chýbajú ešte dve sklá.", "Two more panes to light."),
+    881: ("Zasiahni odkryté rebro.", "Strike the exposed rib."),
+    950: ("Ktorá zo sestier dostane šošovku?", "Which sister will get the lens?"),
+    1040: ("Ruža · Dobre. Tak mi nalej. Dnes sa neponáhľam.", "Ruža · Good. Fill it up. I’m in no hurry today."),
+}
+
 def subtitles(order, length, folder, title, labels):
+    # Keep the first field hint, the fight controls and the ferrymaster's own
+    # dialogue clear when native WebVTT subtitles are turned on.
+    light_lines = {0:16, 398:78, 464:78, 584:78, 659:78, 764:78, 881:78, 1040:10}
+    lines = light_lines if title == "vetrisko-light" else {}
     keys = list(labels)
     assert list(order) == keys and order[keys[0]] == 0
     for i, lang in enumerate(("sk", "en")):
@@ -60,7 +97,8 @@ def subtitles(order, length, folder, title, labels):
         for j, k in enumerate(keys):
             stop = order[keys[j+1]] if j+1 < len(keys) else length
             assert stop - order[k] >= 60
-            track.extend([stamp(order[k]) + " --> " + stamp(stop - 1), labels[k][i], ""])
+            line = f" line:{lines[k]}%" if k in lines else ""
+            track.extend([stamp(order[k]) + " --> " + stamp(stop - 1) + line, labels[k][i], ""])
         with (folder / f"{title}.{lang}.vtt").open("x", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(track) + "\n")
 
@@ -80,7 +118,8 @@ def cut(source, dest, ffmpeg, compact=None):
                 raise ValueError(f"{name}: discontinuous frames")
             assert (source / f"{index:05}.jpg").is_file()
     arrival = list(clips) == ["mill-approach"]
-    plan = [("mill-approach", 0, len(entries))] if arrival else edit
+    light = "tea-title" in clips and "guardian" in clips
+    plan = [("mill-approach", 0, len(entries))] if arrival else light_edit if light else edit
     order, blocks, ranges = {}, [], []
     total = 0
     for name, skip, count in plan:
@@ -89,7 +128,7 @@ def cut(source, dest, ffmpeg, compact=None):
         begin, end = int(strip[0]["index"]), int(strip[-1]["index"])
         assert not ranges or ranges[-1][1] < begin
         ranges.append((begin, end))
-        if name in words:
+        if not light and name in words:
             order[name] = total
         start = int(strip[0]["sample"])
         block = raw[start:start+1600*count].astype("float64") / 32768
@@ -106,7 +145,7 @@ def cut(source, dest, ffmpeg, compact=None):
     print(total, "frames", round(total/30, 4), "seconds", order)
     assert len(pcm) == 1600 * total and np.max(np.abs(pcm)) < 1
     dest.mkdir(parents=True, exist_ok=True)
-    title = "vetrisko-landing" if arrival else "vetrisko"
+    title = "vetrisko-landing" if arrival else "vetrisko-light" if light else "vetrisko"
     if arrival:
         # The whole approach uses one uncut sequence. The last 63 frames show the landing page.
         labels = {
@@ -116,6 +155,9 @@ def cut(source, dest, ffmpeg, compact=None):
         }
         order = {"approach": 0, "mill": (total-126)//2, "land": total-126}
         subtitles(order, total, dest, title, labels)
+    elif light:
+        assert total == 1162 and len(clips["guardian"]) >= 693
+        subtitles({k:k for k in light_tracks}, total, dest, title, light_tracks)
     else:
         subtitles(order, total, dest, title, words)
     frames = [str(ffmpeg), "-n","-nostdin","-hide_banner","-loglevel","error","-framerate","30","-i",str(source / "%05d.jpg")]
@@ -147,11 +189,12 @@ def cut(source, dest, ffmpeg, compact=None):
     assert path.stat().st_size < 24*1024**2
     if arrival:
         return
-    # Five uninterrupted seconds over the Grove, no speed change, no audio.
-    flight = clips["course-5"]
-    assert len(flight) >= 160
-    start = int(flight[10]["index"])
-    path = dest / "vetrisko-loop.mp4"
+    # Five uninterrupted seconds of actual play, no speed change, no audio.
+    excerpt = clips["guardian"] if light else clips["course-5"]
+    start_at = 456 if light else 10
+    assert len(excerpt) >= start_at + 150
+    start = int(excerpt[start_at]["index"])
+    path = dest / (title + "-loop.mp4")
     sp.run(frames[:-2]+["-start_number",str(start)] + frames[-2:] +
            ["-an","-frames:v","150","-vf","scale=960:540:flags=lanczos:in_range=pc:out_range=tv","-crf","26"] +
            mp4 + [str(path)],check=True)

@@ -58,7 +58,16 @@ namespace Vetrisko
                 "A successful parry readies your gust and restores 12 health."),
             new Goods(Item.Atlas,Gear.Charm,0,0,"Mapa v medailóne","Map locket",
                 "Poryv obnoví úskok a vráti 24 bodov výdrže.",
-                "Gust readies your dodge and restores 24 stamina.")
+                "Gust readies your dodge and restores 24 stamina."),
+            new Goods(Item.Sliver,Gear.Quest,0,0,"Polovica spony","Half a clasp",
+                "Na lome vidno tri zlaté žilky. Druhú polovicu nosí sestra.",
+                "Three gold veins cross the break. Her sister wears the other half."),
+            new Goods(Item.Prism,Gear.Charm,0,0,"Sklenená spona","Prism clasp",
+                "V sklenom dvore láme svetlo. Po úspešnom kryte zosilní ďalší poryv o 18.",
+                "Bends light in the glass court. A block adds 18 damage to your next gust."),
+            new Goods(Item.Lens,Gear.Quest,0,0,"Šošovka z pece","Kiln lens",
+                "Stačí pre jednu lampu. Odnes ju Ruži do Hája alebo Zore k plesu.",
+                "Fits a single lantern. Take it to Ruža in the Grove or Zora at the lake.")
         };
         public static Goods Find(Item id) => All[(int)id];
         public static readonly Item[] Shop = {
@@ -80,7 +89,7 @@ namespace Vetrisko
         }
     }
 
-    public enum Cue { Info, Take, Task, Upgrade, Heal, Blade, Arrow, Rush, Parry, Block, Hit, Hurt, Miss, Drop, Howl, Knock, Blast, Bell, Step, Defeat, Clear, Warp, Pulse, Crack, Echo, Victory }
+    public enum Cue { Info, Take, Task, Upgrade, Heal, Blade, Arrow, Rush, Parry, Block, Hit, Hurt, Miss, Drop, Howl, Knock, Blast, Bell, Step, Defeat, Clear, Warp, Pulse, Crack, Echo, Victory, Prism, Flow, Fracture, Scald, Axle, Cup, Dip }
 
     public readonly struct Signal
     {
@@ -186,7 +195,16 @@ namespace Vetrisko
             Gear type=Catalogue.Find(id).Type;
             if(type==Gear.Weapon) {Weapon=id; Chain=0;}
             else if(type==Gear.Armour) Armour=id;
-            else Charm=id;
+            else
+            {
+                if(Refraction!=null)
+                {
+                    Say("Kým vedieš svetlo, nechaj si sponu.","Keep the clasp on while guiding light.");
+                    return false;
+                }
+                Charm=id;
+                GlassStored=false;
+            }
             Hp=Math.Min(HpMax,Hp);
             Emit(Cue.Take,Pos,Catalogue.Find(id).Name(English));
             return true;

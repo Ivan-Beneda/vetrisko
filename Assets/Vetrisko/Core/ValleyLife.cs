@@ -19,7 +19,7 @@ namespace Vetrisko
     {
         internal readonly bool[] flags=new bool[Valley.Places.Length];
         internal readonly float[] herbs=new float[Valley.Herbs.Length], rocks=new float[Valley.Ores.Length];
-        internal readonly int[] jobs=new int[(int)Job.Chart+1];
+        internal readonly int[] jobs=new int[(int)Job.Light+1];
         public bool Marked(Point point) => flags[(int)point];
         public bool Begun(Job job) => job==Job.Valley||jobs[(int)job]>0;
         public bool Done(Job job) => jobs[(int)job]==2;
@@ -61,6 +61,7 @@ namespace Vetrisko
         public bool Visible(Point id)
         {
             Place pl=Valley.At(id);
+            if(id==Point.Crucible)return Marked(Point.Crucible);
             if(id==Point.Wheel) return Ending!=Route.None;
             if(id==Point.Beacon) return Marked(Point.Wheel)&&!Marked(Point.Beacon);
             if(id==Point.Father) return Marked(Point.Beacon);
@@ -83,7 +84,7 @@ namespace Vetrisko
         }
         public UseTarget Nearest()
         {
-            if(Flight!=null)return default;
+            if(Flight!=null||Refraction!=null)return default;
             UseTarget target=default;
             float best=TalkDistance*TalkDistance+.001f;
             foreach(Place p in Valley.Places)
@@ -283,6 +284,7 @@ namespace Vetrisko
                     GoatPos=next;
                 }
             }
+            if(Refraction!=null) { AdvanceGlass(dt); return; }
             if(Ringing) { AdvanceSignal(dt); return; }
             if(!TrialRunning) return;
             if(V.Dist(Pos,Valley.At(Point.Trial).Pos)>13.75f) { EndTrial(false); return; }

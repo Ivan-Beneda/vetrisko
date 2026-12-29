@@ -1,5 +1,5 @@
 VETRISKO   /   KAM SA STRATIL VIETOR
-Windows x64   ·   Slovenčina a angličtina   ·   1.2.0
+Windows x64   ·   Slovenčina a angličtina   ·   1.3.0
 
 Rozbaľ celý archív a otvor Vetrisko.exe. Vytvor si cestu na jednej z troch strán.
 Zájdi s Adou za mlynárkou Milou do Hája. Zastavil sa mlyn a otec sa nevrátil.
@@ -34,6 +34,22 @@ P alebo Esc pozastaví let. Zapni pomoc, ak chceš viac času na zmenu dráhy.
 Pri chybe zopakuješ iba posledný úsek. Pristátie je automatické. Záznam
 letu sa neukladá. Po pristátí prejdi na lúku a doruč mapu Mile do Hája.
 Pri stožiari si potom vieš vyskúšať všetky tri trasy.
+
+Druhé svetlo sa začína už po oprave mlyna. Navštív sklárku Ružu na trhu
+v Háji a prievozníčku Zoru pri Tichom plese. Poradie je na tebe. V batohu
+si pripni sklenenú sponu. Za kamenným kruhom na juhozápade nájdeš pec.
+
+Pri studenej peci raz stlač C. Klávesom A alebo D veď lúč na označené
+sklo. Keď sa zachytí, pusť kláves. S ťa vráti do stredu. Pri dotykovom
+ovládaní stačí ťuknúť na vybraný smer. Po rozsvietení oboch skiel použi R.
+Potom sa vráť k peci a prebuď mloka. Uhni chvostu, pred dvoma plameňmi
+ostaň v strede a cez vlnu uskoč medzerníkom. Poryv odhalí rebro. Priblíž
+sa a udri klávesom Z alebo vystreľ z luku. Pri ďalšom rebre opäť použi C.
+
+V sklárni nájdeš jednu šošovku pre dve lampy. Obe možnosti si môžeš
+najprv vypočuť. Až odovzdanie je konečné. Krátku scénu pozastavíš
+klávesom P a preskočíš klávesom Esc. Pri rozsvietenej lampe si ju môžeš
+pozrieť znova. Voľba vo veži ostáva nezávislá.
 
 VETRISKO   /   WHERE THE WIND WENT
 
@@ -71,12 +87,28 @@ retry just that leg. The wing lands by itself. Mid-flight progress stays
 in memory only. Step into the meadow after landing, deliver the map to
 Mila in the Grove and revisit the mast to fly any of the three routes.
 
+A second light opens when you repair the mill. Visit Ruža the glassmaker
+at the Grove market and Zora at the Silent Lake ferry, in either order.
+Equip the prism clasp. Go southwest past the stone ring to the kiln.
+
+At the cold kiln, tap C once. Hold A or D to guide the beam to the marked
+pane. Let go as it catches. S returns to the centre. On a touchscreen tap
+a direction once. Use R once both panes light up. Return to the kiln to
+wake the glass newt. Step aside for the tail, stand between the flames
+and dodge through the wave with Space. A gust exposes a rib. Close in
+and strike with Z or shoot from a distance. Start each rib with C.
+
+Only one lens remains for two lamps. You can hear both sisters out before
+giving it away. The handover is final. Press P to pause the short scene
+or Esc to skip it. Visit the lit lamp to play it again. Your choice at
+the tower is independent.
+
 Pozície ostávajú v zariadení. Windows a web používajú vlastné samostatné
 úložiská. Hra nevyžaduje prihlásenie.
 Progress stays on this device. The Windows and browser editions save
 separately. No account is needed.
 
-Hra načíta pozície z 1.0.0 aj 1.1.0. Nový zápis potrebuje 1.2.0.
-Version 1.2.0 loads saves from 1.0.0 and 1.1.0. New saves require 1.2.0.
+Hra načíta pozície z 1.0.0, 1.1.0 aj 1.2.0. Nový zápis potrebuje 1.3.0.
+Version 1.3.0 loads saves from 1.0.0, 1.1.0 and 1.2.0. Use 1.3.0 after saving.
 
 Zdroje a licencie / Credits and licences    CREDITS.md

@@ -113,6 +113,58 @@ test('English, portrait touch, inventory and a rotation during play', async () =
   });
 });
 
+test('Asking Mila about Ada’s father keeps the quest open until accepted', async () => {
+  await session(false, async ({ page, key, ready, state }) => {
+    const news = page.locator('#valley-news');
+    await key('Enter','Walk');
+
+    // Approach the miller from the crossroads. A slower renderer may cover
+    // less ground per keyboard press. Listen for her before moving on.
+    await page.keyboard.press('a',{ delay: 455 });
+    await page.keyboard.press('w',{ delay: 2350 });
+    for (let step = 0; step < 15; step++) {
+      await page.keyboard.press('f',{ delay: 120 });
+      await page.waitForTimeout(195);
+      const screen = await page.locator('body').getAttribute('data-panel');
+      if (screen === 'Dialogue') break;
+      assert.equal(screen,'Walk');
+      await page.keyboard.press('w',{ delay: 375 });
+    }
+    assert.equal(await page.locator('body').getAttribute('data-panel'),'Dialogue');
+    await state('Dialogue');
+    assert.match(await news.innerText(),/Mila.+Po siedmich rokoch/u);
+
+    await key('2','Dialogue');
+    assert.match(await news.innerText(),/Včera tu bol.+Idem po Nika/u);
+    await key('Escape','Walk');
+    await key('f','Dialogue');
+    assert.match(await news.innerText(),/Idem po Nika/u);
+    await key('1','Walk');
+    await key('p','Pause');
+    await page.waitForTimeout(1000);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await ready(/Pokračovať/u);
+    await key('Enter','Walk');
+    await key('f','Dialogue');
+    assert.match(await news.innerText(),/Prejdi popri kováčovi/u);
+  });
+});
+
+test('Portrait pack filters select the matching items and the journal opens by touch', async () => {
+  await session(true, async ({ page, tap }) => {
+    const news = page.locator('#valley-news');
+    await tap(195,610,'Walk');
+    await tap(310,91,'Bag');
+    assert.match(await news.innerText(),/Equipment.+Surveyor's blade.+Worn/u);
+    await tap(235,209,'Bag');
+    assert.match(await news.innerText(),/Equipment.+Tonic\s+×3/u);
+    await tap(151,209,'Bag');
+    assert.match(await news.innerText(),/Equipment.+Surveyor's blade.+Worn/u);
+    await tap(151,161,'Journal');
+    assert.match(await news.innerText(),/Journal/u);
+    await tap(334,80,'Walk');
+  });
+});
 
 test('Continuing one profile across mouse and touch keeps the right travel controls', async () => {
   let profile;
